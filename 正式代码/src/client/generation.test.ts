@@ -231,7 +231,7 @@ describe('背景图（技术写法 13.4）', () => {
       [1, 0, null, '3:4'],
       [1, 1, null, '3:4'],
     ]);
-    expect(list[0].params).toEqual({ tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', props: '', bannedBackdrop: '' });
+    expect(list[0].params).toEqual({ tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', lightDir: '', props: '', bannedBackdrop: '' });
     const saved = (await getWork(w.id))!;
     expect([saved.backdropRound, saved.backdropId, saved.round]).toEqual([1, null, 0]);
   });

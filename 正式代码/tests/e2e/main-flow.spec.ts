@@ -526,7 +526,7 @@ test.describe('小间的操作权限（技术写法 14）', () => {
 });
 
 // 本地数据库里这件作品现在存的值（不经界面），用来确认勾选真的存进去了
-type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }> };
+type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }>; style: Record<string, { value: string }> };
 async function storedWork(page: Page): Promise<StoredWork> {
   const id = page.url().match(/(work_[^/?#]+)/)![1];
   return page.evaluate(
@@ -654,5 +654,29 @@ test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 �
     await expect(scenePlan.getByText('构图', { exact: true })).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 1400 });
     await canvas(page).screenshot({ path: info.outputPath('placement-step.png') });
+  });
+
+  test('光位和商品补光（②，技术写法 15.5）：背景风格里选光位、摆放卡里选商品补光，都存进去；改了光位，背景提示词标为可能过期', async ({ page }) => {
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    await say(page, '就按你推荐的来【测试：背景风格】【测试：背景提示词】');
+    await step(page, '背景').click();
+    const card = canvas(page).getByRole('region', { name: '背景提示词' });
+    await expect(card.getByText('有效', { exact: true })).toBeVisible();
+
+    const dir = canvas(page).getByRole('group', { name: '光位' });
+    await expect(dir.getByRole('button')).toHaveText(['左侧光', '右侧光', '正面光']);
+    await dir.getByRole('button', { name: '左侧光' }).click();
+    await expect(dir.getByRole('button', { name: '左侧光' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await storedWork(page)).style.lightDir.value).toBe('左侧光');
+    await expect(card.getByText('可能过期', { exact: true })).toBeVisible();
+    await expect(card.getByText(/背景提示词写完后改了：光位/)).toBeVisible();
+
+    await step(page, '摆放').click();
+    const fill = canvas(page).getByRole('group', { name: '商品补光' });
+    await fill.getByRole('button', { name: '正面柔和补光' }).click();
+    await expect(fill.getByRole('button', { name: '正面柔和补光' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await storedWork(page)).style.fillLight.value).toBe('正面柔和补光');
   });
 });

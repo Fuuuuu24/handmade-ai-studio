@@ -153,7 +153,7 @@ export function backdrop(workId: Id, round: number, slot: number, extra: Partial
     width: 960,
     height: 1280,
     ratio: '3:4',
-    params: { tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', props: '', bannedBackdrop: '' },
+    params: { tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', lightDir: '', props: '', bannedBackdrop: '' },
     prompt: '一张不含任何饰品的背景图',
     imageModel: 'img-a',
     workId,

@@ -117,7 +117,7 @@ export const agentTools = {
   set_style: tool({
     outputSchema: toolOutput,
     description:
-      '修改风格卡的一项或多项。背景五项：tone 色调、background 背景、light 光线、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放三项：placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、bannedScene 合成禁止项。背景图选定后背景五项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
+      '修改风格卡的一项或多项。背景各项：tone 色调、background 背景、light 光线（软硬冷暖）、lightDir 光位（主光从哪一侧来：左侧光、右侧光、正面光，选填）、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放各项：placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、fillLight 商品补光（只照亮饰品、让暗部细节看得清，比如正面柔和补光，选填）、bannedScene 合成禁止项。背景图选定后背景各项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
     inputSchema: z.object({
       items: z
         .array(
@@ -148,7 +148,7 @@ export const agentTools = {
   redesign_backdrop: tool({
     outputSchema: toolOutput,
     description:
-      '「重新设计背景」：放开选定的、这件作品自己生成的背景图，背景五项又能改；改好后重写背景提示词，请用户批准再生成一轮。原来那张还在，可以再选回来。用的是模板库里的背景时不用它，换一张模板（use_backdrop）就行。',
+      '「重新设计背景」：放开选定的、这件作品自己生成的背景图，背景各项又能改；改好后重写背景提示词，请用户批准再生成一轮。原来那张还在，可以再选回来。用的是模板库里的背景时不用它，换一张模板（use_backdrop）就行。',
     inputSchema: z.object({}),
   }),
   rename_backdrop: tool({
@@ -159,7 +159,7 @@ export const agentTools = {
   draft_backdrop_prompt: tool({
     outputSchema: toolOutput,
     description:
-      '写背景图的提示词（中文），只在背景「自己生成」时用。写之前确认共创总结已确认、背景五项已定；品类、材料、尺寸、不能改的细节里还有待用户处理的建议时会被拒绝。',
+      '写背景图的提示词（中文），只在背景「自己生成」时用。写之前确认共创总结已确认、背景风格已定；品类、材料、尺寸、不能改的细节里还有待用户处理的建议时会被拒绝。',
     inputSchema: z.object({ prompt: z.string().min(20).max(2000) }),
   }),
   set_ratio: tool({

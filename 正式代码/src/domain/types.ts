@@ -77,7 +77,7 @@ export interface Backdrop {
   width: number;
   height: number;
   ratio: Ratio;
-  params: BackdropParams; // 生成时的背景五项
+  params: BackdropParams; // 生成时的背景各项
   prompt: string;
   imageModel: string;
   workId: Id; // 出自哪件作品
@@ -109,7 +109,7 @@ export interface BackdropRef {
 
 export type CoreInfoBasis = Record<CoreInfoKey, { value: string; unknown: boolean }>;
 
-// 背景提示词的依据（PRD AC-07.3）：背景五项、共创总结、品类和尺寸、生图模型；比例固定，不进依据
+// 背景提示词的依据（PRD AC-07.3）：背景各项、共创总结、品类和尺寸、生图模型；比例固定，不进依据
 export interface BackdropBasis {
   style: BackdropParams;
   summary: StorySummary | null;
@@ -122,7 +122,7 @@ export interface BackdropSnapshot extends BackdropBasis {
   count: number;
 }
 
-// 合成提示词的依据：三视图、核心信息、共创总结（没做共创时为空）、背景图、摆放三项、比例、生图模型
+// 合成提示词的依据：三视图、核心信息、共创总结（没做共创时为空）、背景图、摆放各项、比例、生图模型
 export interface SceneBasis {
   references: Id[]; // 三视图，按正面、侧面、背面
   info: CoreInfoBasis;

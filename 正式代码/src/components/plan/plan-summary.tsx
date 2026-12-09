@@ -2,7 +2,7 @@
 
 import { imageModel } from '@/config/models';
 import { STEP_NAMES } from '@/config/steps';
-import { BACKDROP_KEYS, NO_PROPS, SCENE_KEYS, STYLE_SHORT, toneColors } from '@/config/style';
+import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_SHORT, toneColors } from '@/config/style';
 import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
 import { useBlobUrl } from '@/client/hooks';
 import { approvalReminders, backdropApprovalBlockers, sceneApprovalBlockers } from '@/domain/approval';
@@ -35,7 +35,7 @@ function ViewMini({ id, label }: { id: string | undefined; label: string }) {
 }
 
 // 背景方案（PRD AC-07.1）：色调、背景、光线、装饰道具、背景禁止项、张数。
-// styleRows=false：画布上紧挨着背景风格卡，不再把五项列一遍，只留风格卡里没有的（2026-12-09 S3）；对话里的批准卡片照旧列全
+// styleRows=false：画布上紧挨着背景风格卡，不再把背景各项列一遍，只留风格卡里没有的（2026-12-09 S3）；对话里的批准卡片照旧列全
 export function BackdropPlanSummary({ styleRows = true }: { styleRows?: boolean }) {
   const { ctx } = useWorkspace();
   const { work } = ctx;
@@ -62,7 +62,7 @@ export function BackdropPlanSummary({ styleRows = true }: { styleRows?: boolean 
             const v = work.style[k].value;
             return (
               <Row key={k} label={STYLE_SHORT[k]} muted={!v && k !== 'props'}>
-                {v || (k === 'props' ? NO_PROPS : '未定')}
+                {v || (STYLE_EMPTY[k] ?? '未定')}
               </Row>
             );
           })}
@@ -101,7 +101,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
             const v = work.style[k];
             return (
               <Row key={k} label={STYLE_SHORT[k]} muted={!v.value}>
-                {v.value || (k === 'bannedScene' ? '没写' : '未定')}
+                {v.value || (STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定'))}
                 {v.source === 'recommend' && v.value && <span className="ml-1.5 text-label text-accent">小间推荐</span>}
               </Row>
             );

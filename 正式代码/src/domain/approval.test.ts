@@ -256,6 +256,35 @@ describe('批准是否有效、能不能发起生成', () => {
     expect(backdropGenerationBlockers(stateOf(s.work, [], { backdropApproval: s.approval }))).toEqual(['这版批准已经生成过一轮，要再生成需重新批准']);
   });
 
+  it('光位、商品补光（技术写法 15.5）：选填，不填照样能批准；改了对应的批准失效，写明改的是哪一项', () => {
+    const { work, approval, assets } = approved();
+    expect(work.style.fillLight.value).toBe('');
+    const st = (w: typeof work) => sceneApprovalStatus(stateOf(w, assets, { approval }));
+    expect(st(setStyle(work, 'fillLight', '正面柔和补光', 'user'))).toEqual({ kind: 'stale', changed: ['商品补光'] });
+    expect(st(setStyle(work, 'lightDir', '左侧光', 'user'))).toEqual({ kind: 'valid' }); // 光位归背景，不进合成快照
+
+    const b = approveBackdrop(stateOf(backdropPromptedWork()));
+    if (!b.ok) throw new Error('应当可以批准背景');
+    const bst = (x: typeof work) => backdropApprovalStatus(stateOf(x, [], { backdropApproval: b.approval }));
+    expect(bst(setStyle(b.work, 'lightDir', '左侧光', 'user'))).toEqual({ kind: 'stale', changed: ['光位'] });
+    expect(bst(setStyle(b.work, 'fillLight', '正面柔和补光', 'user'))).toEqual({ kind: 'valid' });
+  });
+
+  it('升级前批准的快照里没有光位、商品补光：按空值比较，批准照样有效', () => {
+    const { work, approval, assets } = approved();
+    const oldScene: Record<string, string> = { ...approval.snapshot.style };
+    delete oldScene.fillLight;
+    const old = { ...approval, snapshot: { ...approval.snapshot, style: oldScene as typeof approval.snapshot.style } };
+    expect(sceneApprovalStatus(stateOf(work, assets, { approval: old }))).toEqual({ kind: 'valid' });
+
+    const b = approveBackdrop(stateOf(backdropPromptedWork()));
+    if (!b.ok) throw new Error('应当可以批准背景');
+    const oldBackdrop: Record<string, string> = { ...b.approval.snapshot.style };
+    delete oldBackdrop.lightDir;
+    const oldB = { ...b.approval, snapshot: { ...b.approval.snapshot, style: oldBackdrop as typeof b.approval.snapshot.style } };
+    expect(backdropApprovalStatus(stateOf(b.work, [], { backdropApproval: oldB }))).toEqual({ kind: 'valid' });
+  });
+
   it('背景生成中、合成生成中都不能再发起背景生成', () => {
     const w = backdropPromptedWork();
     const a = approveBackdrop(stateOf(w));

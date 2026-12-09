@@ -171,7 +171,7 @@ const trimSummary = (s: StorySummary): StorySummary => ({
 /* ---------- 风格、比例、模型 ---------- */
 
 // 小间推荐背景风格时记下依据的共创总结，总结之后改了就能提示风格可能要跟着变（AC-04.6）。
-// 摆放三项不按总结推荐，推荐它们不算重新检查过背景风格，不记（评审第 8 条）。
+// 摆放各项不按总结推荐，推荐它们不算重新检查过背景风格，不记（评审第 8 条）。
 // quote 只在 said 时有：执行器核对过的用户原话（BC-013）
 export const setStyle = (w: Work, key: StyleKey, value: string, source: StyleSource, reason?: string, quote?: string) =>
   touch(w, {

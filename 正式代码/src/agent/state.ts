@@ -3,7 +3,7 @@ import { BUDGET } from '@/config/budget';
 import { INFO_FIELDS, INFO_KEYS } from '@/config/info';
 import type { ChatModel } from '@/config/models';
 import { FLOW_NAMES, STEP_NAMES, stepsOf } from '@/config/steps';
-import { BACKDROP_KEYS, NO_PROPS, SCENE_KEYS, STYLE_LABELS, type StyleKey } from '@/config/style';
+import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_LABELS, type StyleKey } from '@/config/style';
 import { ASSET_KINDS } from '@/config/upload';
 import { VIEW_NAMES } from '@/config/views';
 import { VERDICT_SHORT } from '@/config/verdict';
@@ -256,5 +256,5 @@ export function stateSummary(i: SummaryInput): string {
 function styleLine(i: SummaryInput, k: StyleKey): string {
   const v = i.work.style[k];
   const source = v.source === 'said' && v.quote ? `用户说的「${v.quote}」` : SOURCE_TEXT[v.source];
-  return `- ${STYLE_LABELS[k]}：${v.value ? `${v.value}（${source}）` : k === 'props' ? `未定（不写就是${NO_PROPS}）` : '未定'}`;
+  return `- ${STYLE_LABELS[k]}：${v.value ? `${v.value}（${source}）` : STYLE_EMPTY[k] ? `未定（选填，不写就是${STYLE_EMPTY[k]}）` : '未定'}`;
 }

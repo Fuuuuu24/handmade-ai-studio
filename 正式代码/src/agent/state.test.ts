@@ -10,7 +10,7 @@ import type { Asset, Work, WorkState } from '@/domain/types';
 import { approveScene, chooseBackdrop, confirmSummary, draftSummary, editSummary, openAsk, reviseFrom, setRatio, startSceneRound, suggestInfo, writePrompt } from '@/domain/work';
 import { backdrop, backdropPromptedWork, backdropWork, currentBasis, product, promptedWork, readyWork, result, stateOf, task, upload, view } from '@/test/fixtures';
 import { factsOf } from '@/domain/handoff';
-import { addStoryNote, setInfo, setNoStory } from '@/domain/work';
+import { addStoryNote, setInfo, setNoStory, setStyle } from '@/domain/work';
 import { stateSummary } from './state';
 
 const library = listedBuiltins().map((b) => refOfBuiltin(b.id)!);
@@ -57,6 +57,14 @@ describe('stateSummary（技术写法 13.12）', () => {
     expect(summarize(setNoStory(noted, false))).not.toContain('暂无明确故事');
   });
 
+  it('光位、商品补光是选填：没填时写明不写是什么意思，填了照常列出（技术写法 15.5）', () => {
+    expect(summarize(backdropWork())).toContain('- 光位：未定（选填，不写就是不指定）');
+    expect(summarize(backdropWork())).toContain('- 装饰道具：未定（选填，不写就是不放道具）');
+    const { work, assets } = readyWork();
+    expect(summarize(work, assets)).toContain('- 商品补光：未定（选填，不写就是不补光）');
+    expect(summarize(setStyle(work, 'fillLight', '正面柔和补光', 'user'), assets)).toContain('- 商品补光：正面柔和补光（用户在画布上改的）');
+  });
+
   it('用模板：写明选定的内置模板、无参数，以及模板库里可选的背景图和编号', () => {
     const { work, assets } = readyWork();
     const text = summarize(work, assets);
@@ -73,7 +81,7 @@ describe('stateSummary（技术写法 13.12）', () => {
     let w = writePrompt(work, 'scene', long(2000), currentBasis(work, assets));
     w = writePrompt(w, 'backdrop', long(2000), backdropBasisOf(w));
     for (const k of INFO_KEYS) w = setInfo(w, k, long(200));
-    const params = { tone: long(120), background: long(120), light: long(120), props: long(120), bannedBackdrop: long(120) };
+    const params = { tone: long(120), background: long(120), light: long(120), lightDir: long(120), props: long(120), bannedBackdrop: long(120) };
     const saved = Array.from({ length: 100 }, (_, n) => backdrop(`work_${n}`, 1, 0, { name: `第${n}张${long(15)}`, params, savedAt: n + 1 }));
     const text = stateSummary({
       ...deriveContext(stateOf(w, assets)),

@@ -7,7 +7,7 @@ import type { Asset, BackdropBasis, BackdropParams, BackdropSnapshot, SceneBasis
 import { same } from './util';
 
 /* 两种批准的依据和快照（PRD AC-07.3，技术写法 13.4、13.5）。提示词由这些内容决定：依据变了提示词就可能过期，
-   快照变了批准就失效。背景比例固定，不进快照；合成快照不含背景五项，只记用的是哪张背景图。 */
+   快照变了批准就失效。背景比例固定，不进快照；合成快照不含背景各项，只记用的是哪张背景图。 */
 
 export const backdropStyleOf = (work: Work): BackdropParams =>
   Object.fromEntries(BACKDROP_KEYS.map((k) => [k, work.style[k].value.trim()])) as BackdropParams;

@@ -232,9 +232,38 @@ describe('数据库第 2 版（技术写法 13.6）', () => {
     expect(dbNotice()).toBeNull();
     const d = new YijianDB(newId('fresh'));
     await d.works.count();
-    expect(d.verno).toBe(2);
+    expect(d.verno).toBe(3);
     expect(dbNotice()).toBeNull();
     d.close();
+  });
+});
+
+describe('数据库第 3 版（技术写法 15.5）', () => {
+  it('从第 2 版升级：数据保留，旧作品补上光位、商品补光，旧背景图的参数补上光位；不提示清除', async () => {
+    dismissCleared();
+    const name = newId('upgrade3');
+    const old = new Dexie(name);
+    old.version(1).stores({ works: 'id, updatedAt', assets: 'id, workId', scenes: 'id, updatedAt', shopStyle: 'id', events: 'id, at, workId' });
+    old.version(2).stores({ blobs: 'id', messages: 'id, workId, [workId+seq]', tasks: 'id, workId, status', results: 'id, workId, createdAt', approvals: 'id, workId', backdrops: 'id, workId, savedAt', scenes: null, shopStyle: null });
+    const w = fresh();
+    const style: Record<string, unknown> = { ...w.style, light: { value: '清冷晨光', source: 'user' } };
+    delete style.lightDir;
+    delete style.fillLight;
+    await old.table('works').put({ ...w, style });
+    const b = backdrop(w.id, 1, 0);
+    const params: Record<string, string> = { ...b.params };
+    delete params.lightDir;
+    await old.table('backdrops').put({ ...b, params });
+    old.close();
+
+    const next = useTestDb(name);
+    const got = await getWork(w.id);
+    expect(got?.style.light).toEqual({ value: '清冷晨光', source: 'user' });
+    expect(got?.style.lightDir).toEqual({ value: '', source: 'user' });
+    expect(got?.style.fillLight).toEqual({ value: '', source: 'user' });
+    expect((await next.backdrops.get(b.id))?.params).toEqual({ ...params, lightDir: '' });
+    expect(dbNotice()).toBeNull();
+    next.close();
   });
 });
 

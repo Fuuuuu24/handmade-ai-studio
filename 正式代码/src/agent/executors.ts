@@ -75,7 +75,7 @@ const done = (message: string, changes?: string[]): ToolOutput => ({ ok: true, m
 export const LOCK_SCENE = '正在生成这一轮候选，方案锁定中；等生成结束后再改';
 export const LOCK_BACKDROP = '背景正在生成中，背景方案锁定；等两张背景出来后再改';
 export const LOCK_PHOTOS = '三视图正在生成，照片锁定；等生成结束后再改';
-const BACKDROP_PICKED = '已经选定了背景图，背景五项以背景图记录的参数为准、不能改；想改就用 redesign_backdrop 放开选定的背景图（改完要重新生成），或者换一张模板';
+const BACKDROP_PICKED = '已经选定了背景图，背景各项以背景图记录的参数为准、不能改；想改就用 redesign_backdrop 放开选定的背景图（改完要重新生成），或者换一张模板';
 
 // 工具里的「第几轮候选几」对应到结果
 const findResult = (ctx: WorkContext, round: number, candidate: number) =>
@@ -282,7 +282,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       if (busy.backdrop) return refuse(LOCK_BACKDROP);
       const name = ctx.backdrop?.name;
       await change(workId, (c) => clearBackdrop(c.work));
-      return done(`已放开选定的背景图${name ? `「${name}」` : ''}：背景五项又能改了，改好后重写背景提示词，请用户批准再生成一轮；原来那张还在，可以再选回来`, ['重新设计背景']);
+      return done(`已放开选定的背景图${name ? `「${name}」` : ''}：背景各项又能改了，改好后重写背景提示词，请用户批准再生成一轮；原来那张还在，可以再选回来`, ['重新设计背景']);
     }
     case 'rename_backdrop': {
       const { backdropId, name: n } = rawInput as Input<'rename_backdrop'>;
