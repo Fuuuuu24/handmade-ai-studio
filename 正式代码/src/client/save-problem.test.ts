@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useTestDb } from '@/data/db';
 import { getWork, saveWork } from '@/data/repo';
+import { getSaveStatus, resetSaveStatus, tracked } from '@/data/save';
 import { newWork, renameWork } from '@/domain/work';
 import { dismissSaveProblem, reportSaveProblem, saveProblem, subscribeSaveProblem } from './save-problem';
 import { editWork, mutateWork } from './work-store';
@@ -12,6 +13,7 @@ const settle = (workId: string) => mutateWork(workId, (c) => c.work).catch(() =>
 describe('界面上的修改没存上要提示（2026-12-09 S1）', () => {
   afterEach(() => {
     dismissSaveProblem();
+    resetSaveStatus();
     vi.restoreAllMocks();
   });
 
@@ -25,19 +27,39 @@ describe('界面上的修改没存上要提示（2026-12-09 S1）', () => {
     expect(saveProblem()).toBeNull();
   });
 
-  it('没存上：顶部提示写明原因，订阅的界面会收到；点「知道了」收起', async () => {
+  it('写入之前就失败（规则出错等）：顶部提示写明原因，订阅的界面会收到；点「知道了」收起', async () => {
     useTestDb(`save-bad-${Math.random()}`);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const w = newWork({ imageModel: 'img-a', chatModel: 'chat-a' });
+    await saveWork(w);
     const seen: (string | null)[] = [];
     const off = subscribeSaveProblem(() => seen.push(saveProblem()));
+    editWork(w.id, () => {
+      throw new Error('规则出错了');
+    });
+    await settle(w.id);
+    expect(saveProblem()).toBe('规则出错了');
+    dismissSaveProblem();
+    expect(seen).toEqual(['规则出错了', null]);
+    off();
+  });
+
+  it('作品已经删掉了：存不上是正常的，不提示（代码审查 2026-12-09）', async () => {
+    useTestDb(`save-gone-${Math.random()}`);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     editWork('work_missing', (c) => renameWork(c.work, '不会存上'));
     await settle('work_missing');
-    expect(saveProblem()).toBe('这件作品不存在或已删除');
-    expect(seen).toEqual(['这件作品不存在或已删除']);
-    dismissSaveProblem();
     expect(saveProblem()).toBeNull();
-    off();
-    reportSaveProblem(new Error('又一次'));
-    expect(seen).toHaveLength(2); // 退订后不再收到
+  });
+
+  it('写入数据库失败：顶栏的保存状态已经说明原因、可以重试，这里不再重复', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const full = Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    const e = await tracked('work:x', async () => {
+      throw full;
+    }).catch((x: unknown) => x);
+    reportSaveProblem(e);
+    expect(saveProblem()).toBeNull();
+    expect(getSaveStatus()).toMatchObject({ state: 'error', message: '浏览器存储空间不足，内容没有保存' });
   });
 });

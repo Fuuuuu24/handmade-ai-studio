@@ -19,7 +19,8 @@ import {
 import { backdropApprovalStatus, sceneApprovalStatus } from '@/domain/approval';
 import { anglesToGenerate, viewCheck, viewSources, viewTasksOf } from '@/domain/assets';
 import { lastSlotTask, retryCheck, slotsOf } from '@/domain/generation';
-import type { Approval, Backdrop, BackdropApproval, Id, Result, SceneApproval, SceneSnapshot, Task, TaskKind, WorkState } from '@/domain/types';
+import { sceneRefIds } from '@/domain/closeup';
+import type { Approval, Backdrop, BackdropApproval, Id, Result, SceneApproval, Task, TaskKind, WorkState } from '@/domain/types';
 import { newId } from '@/domain/util';
 import { addCost, approveBackdrop, approveScene, startBackdropRound, startSceneRound, type ApproveResult, type RoundResult } from '@/domain/work';
 import { ApiCallError, downloadImageResult, errorText, getImageTaskStatus, submitImageTask } from './api';
@@ -122,11 +123,7 @@ const backdropRequest = (approval: BackdropApproval): ImageRequest => ({
   images: async () => [],
 });
 
-// 合成参考图固定 4 张（AC-02.3a）：1 张背景图＋3 张三视图；特写有细节照时换成背景图＋细节照＋正面、侧面三视图
-// （技术写法 15.6，2026-12-09 发起人定）。其他原图不进合成。各张图的用途由小间写进提示词
-export const sceneRefIds = (snapshot: Pick<SceneSnapshot, 'references' | 'detailId'>): Id[] =>
-  snapshot.detailId ? [snapshot.detailId, ...snapshot.references.slice(0, 2)] : snapshot.references;
-
+// 合成参考图：背景图在前，其余按 sceneRefIds（domain/closeup.ts，技术写法 15.6）；其他原图不进合成。各张图的用途由小间写进提示词
 async function backdropReference(id: Id | null): Promise<string> {
   const ref = await resolveBackdrop(id);
   if (!ref) throw new Error('批准时选的背景图找不到了，请回背景这一步重新选一张');

@@ -54,9 +54,17 @@ export async function loadState(work: Work): Promise<WorkState> {
   return { work, assets, tasks, results, backdrops, backdrop, backdropApproval: backdropApproval ?? null, approval: approval ?? null };
 }
 
+// 作品已经删掉了（比如小间回复到一半，用户在顶栏删了作品）：之后对它的修改存不上是正常的，不算「没存上」
+export class WorkGoneError extends Error {
+  constructor() {
+    super('这件作品不存在或已删除');
+    this.name = 'WorkGoneError'; // save-problem 按名字认它（那边不能反过来引用这个文件）
+  }
+}
+
 export async function loadContext(workId: Id): Promise<WorkContext> {
   const work = await getWork(workId);
-  if (!work) throw new Error('这件作品不存在或已删除');
+  if (!work) throw new WorkGoneError();
   return deriveContext(await loadState(work));
 }
 

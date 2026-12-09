@@ -11,7 +11,7 @@ import {
   type Blocker,
 } from './approval';
 import { backdropModeOf } from './backdrops';
-import { isCloseupFraming } from './closeup';
+import { shownSceneKeys } from './closeup';
 import { emptyInfo } from './info';
 import { backdropSnapshotOf, basisOfSceneSnapshot, sceneSnapshotOf } from './snapshot';
 import type {
@@ -275,8 +275,7 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
   const basis = basisOfSceneSnapshot(snap);
   const style = { ...w.style };
   // 那一版不是特写时，特写部位在快照里是空的：保留现在写着的，切回特写时还在（技术写法 15.6）
-  const keys = isCloseupFraming(snap.style.framing) ? SCENE_KEYS : SCENE_KEYS.filter((k) => k !== 'focus');
-  for (const k of keys) {
+  for (const k of shownSceneKeys(snap.style.framing)) {
     const v = snap.style[k] ?? '';
     if (style[k].value !== v) style[k] = { value: v, source: 'user' };
   }

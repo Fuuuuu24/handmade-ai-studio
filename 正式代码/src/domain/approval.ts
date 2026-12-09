@@ -20,7 +20,7 @@ import {
   sceneSnapshotOf,
   sceneStyleOf,
 } from './snapshot';
-import type { BackdropApproval, BackdropBasis, PromptState, SceneApproval, SceneBasis, Work, WorkState } from './types';
+import type { BackdropApproval, BackdropBasis, PromptKind, PromptState, SceneApproval, SceneBasis, Work, WorkState } from './types';
 
 /* 两种批准（技术写法 13.4、13.5）：自己生成背景时先批准背景方案，生成两张选一张；再批准合成方案，生成两张候选。
    批准只能由用户在界面上操作产生（PRD 4.2 第 1 条）；这里判断能不能批准、批准是否失效、能不能发起生成。 */
@@ -146,6 +146,9 @@ export function approvalReminders(work: Work): Blocker[] {
   const pending = promptWriteBlocker(work);
   return pending ? [{ ...pending, text: `${pending.text}；没接受的不会用于生成` }] : [];
 }
+
+// 批准前的提醒：背景只有信息建议那条；合成再加特写没有细节照（下面）
+export const remindersOf = (kind: PromptKind, s: Pick<WorkState, 'work' | 'assets'>) => (kind === 'scene' ? sceneReminders(s) : approvalReminders(s.work));
 
 // 合成批准前的提醒：上面那条，加上特写还没有细节照（技术写法 15.6，发起人定只提醒、不挡批准）：
 // 没有细节照时参考图和全景一样，模型只能把三视图放大了去想，扣头这类小结构容易编出来

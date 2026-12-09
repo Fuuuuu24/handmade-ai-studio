@@ -202,9 +202,8 @@ export function stateSummary(i: SummaryInput): string {
   lines.push('摆放卡：');
   for (const k of shownSceneKeys(work.style.framing.value)) lines.push(styleLine(i, k));
   // 特写用哪张细节照（技术写法 15.6）：没选时默认最近传的一张；没有细节照只提醒、不挡批准
-  const closeup = isCloseup(work);
   const detail = closeupDetail(work, i.assets);
-  if (closeup) {
+  if (isCloseup(work)) {
     const photos = detailPhotos(i.assets, work.id);
     lines.push(
       detail

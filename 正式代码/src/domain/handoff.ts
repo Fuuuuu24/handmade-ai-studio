@@ -2,8 +2,8 @@ import { BACKDROP_MODE_NAMES } from '@/config/backdrops';
 import { INFO_CORE, INFO_FIELDS, INFO_KEYS, type InfoKey } from '@/config/info';
 import { imageModel } from '@/config/models';
 import { FLOW_NAMES, FLOW_STEPS, STEP_NAMES, type Flow, type StepId } from '@/config/steps';
-import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_LABELS } from '@/config/style';
-import { closeupDetail, isCloseup, shownSceneKeys } from './closeup';
+import { BACKDROP_KEYS, emptyStyleText, SCENE_KEYS, STYLE_LABELS } from '@/config/style';
+import { closeupDetail, detailPhotos, isCloseup, shownSceneKeys } from './closeup';
 import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
 import { approvedPhase, backdropApprovalStatus, backdropPromptStatus, sceneApprovalStatus, scenePromptStatus, type ApprovalStatus, type PromptStatus } from './approval';
 import { activeUploads, angleNames, angleState, missingAngles } from './assets';
@@ -76,7 +76,7 @@ export function factsOf(s: WorkState): Record<string, Fact> {
     f[`${name}三视图`] = { text: st.view ? (st.view.confirmed ? '已确认' : '待确认') : st.generating ? '生成中' : '还没有', id: st.view?.id };
   }
   const uploads = activeUploads(s.assets, work.id);
-  const details = uploads.filter((a) => a.kind === 'detail');
+  const details = detailPhotos(s.assets, work.id);
   f['细节照'] = { text: `${details.length} 张` };
   // 特写用哪张：换了一张也要让小间知道（技术写法 15.6）；按商品页的顺序编号
   const used = closeupDetail(work, s.assets);
@@ -153,10 +153,10 @@ export function pageText(s: WorkState, step: HandoffStep): string {
     if (work.backdropMode === 'generate') {
       const sum = work.story.summary;
       lines.push(sum ? `- 共创总结（${SUMMARY_STATE[work.story.summaryState]}）：表达「${sum.express}」；感受「${sum.feel || '未写'}」；避免「${sum.avoid || '未写'}」` : '- 共创总结：还没有');
-      lines.push(`- 背景风格：${BACKDROP_KEYS.map((k) => `${STYLE_LABELS[k]}「${work.style[k].value || (STYLE_EMPTY[k] ?? '未定')}」`).join('、')}`);
+      lines.push(`- 背景风格：${BACKDROP_KEYS.map((k) => `${STYLE_LABELS[k]}「${work.style[k].value || emptyStyleText(k)}」`).join('、')}`);
     }
   } else {
-    for (const k of shownSceneKeys(work.style.framing.value)) lines.push(`- ${STYLE_LABELS[k]}：${work.style[k].value || (STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定'))}`);
+    for (const k of shownSceneKeys(work.style.framing.value)) lines.push(`- ${STYLE_LABELS[k]}：${work.style[k].value || emptyStyleText(k)}`);
     if (isCloseup(work)) lines.push(`- 特写用的细节照：${closeupDetail(work, s.assets) ? '有（参考图是背景图＋细节照＋正面、侧面三视图）' : '还没有（参考图只有背景图和三视图）'}`);
     lines.push(`- 合成比例：${work.ratio}；生图模型：${imageModel(work.imageModel)?.label ?? work.imageModel}`);
     lines.push(`- 合成提示词：${PROMPT_TEXT[scenePromptStatus(work, sceneBasisOf(work, s.assets)).kind]}`);

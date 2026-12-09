@@ -16,7 +16,8 @@ import { newId } from '@/domain/util';
 import { refOfBackdrop } from '@/domain/backdrops';
 import { chooseBackdrop, reviseFrom, setDetailId, setStyle, writePrompt } from '@/domain/work';
 import { backdrop, backdropPromptedWork, readyWork, task, viewTask } from '@/test/fixtures';
-import { approveAndGenerate, approveAndGenerateBackdrop, generateViews, retrySlot, sceneRefIds } from './generation';
+import { sceneRefIds } from '@/domain/closeup';
+import { approveAndGenerate, approveAndGenerateBackdrop, generateViews, retrySlot } from './generation';
 import { loadContext, mutateWork } from './work-store';
 
 const bytes = (n: number) => new Blob([new Uint8Array(n)], { type: 'image/jpeg' });

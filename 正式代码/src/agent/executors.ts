@@ -7,21 +7,20 @@ import { isBackdropKey, STYLE_LABELS } from '@/config/style';
 import { ASSET_KINDS } from '@/config/upload';
 import { isViewAngle, VIEW_NAMES } from '@/config/views';
 import {
-  approvalReminders,
   approvedPhase,
   backdropApprovalBlockers,
   backdropApprovalStatus,
   backdropPromptWriteBlocker,
+  type Blocker,
   PROMPT_NAMES,
+  remindersOf,
   sceneApprovalBlockers,
   sceneApprovalStatus,
   scenePromptWriteBlocker,
-  sceneReminders,
-  type Blocker,
 } from '@/domain/approval';
 import { activeUploads, angleNames, angleUpload, anglesToGenerate, viewCheck } from '@/domain/assets';
 import { agentPickProblem } from '@/domain/backdrops';
-import { closeupDetail, detailPhotos, isCloseup } from '@/domain/closeup';
+import { detailPhotos, isCloseup } from '@/domain/closeup';
 import { passed } from '@/domain/generation';
 import { factsOf, handoffBlocker, nextStepOf, pageText } from '@/domain/handoff';
 import { saidQuoteFound } from '@/domain/said';
@@ -320,7 +319,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       const photos = detailPhotos(ctx.assets, workId);
       const n = photos.findIndex((a) => a.id === assetId);
       if (n < 0) return refuse(photos.length ? '这张不是这件作品在用的细节照；可选的细节照见作品状态' : '这件作品还没有细节照，请用户在「商品」里补一张这个部位的细节照');
-      if (closeupDetail(ctx.work, ctx.assets)?.id === assetId && ctx.work.detailId === assetId) return done('特写本来就用这张细节照');
+      if (isCloseup(ctx.work) && ctx.work.detailId === assetId) return done('特写本来就用这张细节照');
       await change(workId, (c) => setDetailId(c.work, assetId));
       return done(isCloseup(ctx.work) ? '特写改用这张细节照；合成提示词要按新的参考图核对' : '记下了这张细节照；景别改成特写时才会用到', ['特写用的细节照']);
     }
@@ -346,7 +345,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
     }
     case 'request_approval': {
       const { kind } = rawInput as Input<'request_approval'>;
-      const reminders = kind === 'scene' ? sceneReminders(ctx) : approvalReminders(ctx.work);
+      const reminders = remindersOf(kind, ctx);
       const remind = reminders.length ? `。卡片上同时提醒（不挡批准）：${listText(reminders)}` : '';
       if (kind === 'backdrop') {
         if (ctx.work.backdropMode !== 'generate') return refuse('背景用的是模板库里的，不需要背景批准');

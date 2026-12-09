@@ -47,6 +47,9 @@ export const NO_PROPS = '不放道具';
 // 选填项没填时显示的说法（方案卡、选定背景后的只读行、给小间的作品状态）
 export const STYLE_EMPTY: Partial<Record<StyleKey, string>> = { props: NO_PROPS, lightDir: '不指定', framing: '全景', fillLight: '不补光' };
 
+// 方案卡和交接里，没填的项写什么：选填项写不填的意思，合成禁止项写「没写」，其余写「未定」
+export const emptyStyleText = (k: StyleKey) => STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定');
+
 // 景别里有这两个字（点的选项或自己写的）就按特写处理：要写特写部位，参考图换上细节照（技术写法 15.6）。
 // 「中景」「近景」这类说法按普通镜头处理
 export const CLOSEUP_WORD = '特写';

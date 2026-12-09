@@ -14,9 +14,8 @@ import { chatErrorMessage, chatRequestBody } from '@/client/chat-body';
 import { closeDanglingCalls, pendingToolCall, turnProblem, userTextsAfterCall, userTextsOf, withoutLastStep, type TurnProblem } from '@/client/chat-turn';
 import { takeFirstMessage } from '@/client/first-message';
 import { addPhotos } from '@/client/uploads';
-import { getWork, loadMessages, saveMessages } from '@/data/repo';
-import { reportSaveProblem } from '@/client/save-problem';
-import { mutateWork } from '@/client/work-store';
+import { loadMessages, saveMessages } from '@/data/repo';
+import { editWork } from '@/client/work-store';
 import { addCost } from '@/domain/work';
 import { useConfirm } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -114,10 +113,8 @@ function ChatSession({ initialMessages, registerSend, onBusyChange, onShowStep, 
       const cost = message.metadata?.costUSD;
       // 作品已经删了：这一轮的花费记不进作品了（服务端账本照常记）
       if (isAbort || isError || !cost || leavingRef.current) return;
-      // 回复期间用户可能在顶栏删掉了这件作品：那时记不上是正常的，不提示「没存上」
-      mutateWork(workId, (c) => addCost(c.work, cost)).catch(async (e: unknown) => {
-        if (await getWork(workId)) reportSaveProblem(e);
-      });
+      // 回复期间用户可能在顶栏删掉了这件作品：那时记不上是正常的，editWork 不提示（WorkGoneError）
+      editWork(workId, (c) => addCost(c.work, cost));
     },
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;

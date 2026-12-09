@@ -1,6 +1,7 @@
 import { CLOSEUP_WORD, SCENE_KEYS, type SceneKey } from '@/config/style';
+import { VIEW_ANGLES, type ViewAngle } from '@/config/views';
 import { activeUploads } from './assets';
-import type { Asset, Id, Work } from './types';
+import type { Asset, Id, SceneSnapshot, Work } from './types';
 
 /* 细节特写（技术写法 15.6 第一段）：景别里有「特写」两个字（点的选项或自己写的）就是特写，否定的说法除外。
    特写要写特写部位；参考图换成「背景＋细节照＋正面、侧面三视图」，没有细节照时和全景一样，只提醒、不挡批准。 */
@@ -25,3 +26,11 @@ export function closeupDetail(work: Work, assets: readonly Asset[]): Asset | nul
 // 画布、方案卡、交接和小间的作品状态要列的摆放各项：不是特写时不列特写部位
 export const shownSceneKeys = (framing: string | undefined): SceneKey[] =>
   SCENE_KEYS.filter((k) => k !== 'focus' || isCloseupFraming(framing));
+
+// 合成参考图固定 4 张（AC-02.3a）：背景图＋三视图；特写有细节照时换成背景图＋细节照＋正面、侧面三视图。
+// 用哪几个角度的三视图只在这里定：发给模型的图（sceneRefIds）和方案卡上的小图（sceneViewAngles）都按它
+export const sceneViewAngles = (withDetail: boolean): readonly ViewAngle[] => (withDetail ? VIEW_ANGLES.slice(0, 2) : VIEW_ANGLES);
+
+// 背景图以外的参考图（按发给模型的顺序）。references 是三视图，按正面、侧面、背面
+export const sceneRefIds = (snapshot: Pick<SceneSnapshot, 'references' | 'detailId'>): Id[] =>
+  snapshot.detailId ? [snapshot.detailId, ...snapshot.references.slice(0, sceneViewAngles(true).length)] : snapshot.references;

@@ -526,7 +526,7 @@ test.describe('小间的操作权限（技术写法 14）', () => {
 });
 
 // 本地数据库里这件作品现在存的值（不经界面），用来确认勾选真的存进去了
-type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }>; style: Record<string, { value: string }> };
+type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }>; style: Record<string, { value: string }>; detailId?: string };
 async function storedWork(page: Page): Promise<StoredWork> {
   const id = page.url().match(/(work_[^/?#]+)/)![1];
   return page.evaluate(
@@ -639,7 +639,7 @@ test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 �
     await page.setViewportSize({ width: 1440, height: 900 });
     await box.press('Escape');
 
-    // 画布上的背景方案卡不再重复背景风格五项；对话里的批准卡片照旧列全
+    // 画布上的背景方案卡不再重复背景风格各项；对话里的批准卡片照旧列全
     const plan = canvas(page).getByRole('heading', { name: '背景方案' }).locator('xpath=ancestor::section[1]');
     await expect(plan.getByText('固定', { exact: true })).toBeVisible();
     await expect(plan.getByText('色调', { exact: true })).toHaveCount(0);
@@ -722,7 +722,7 @@ test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 �
 
     // 小间也能设特写、选细节照（设置，直接生效）
     await say(page, '【测试：选细节照】');
-    await expect.poll(async () => ((await storedWork(page)) as unknown as { detailId?: string }).detailId ?? '').toMatch(/^asset_/);
+    await expect.poll(async () => (await storedWork(page)).detailId ?? '').toMatch(/^asset_/);
   });
 });
 

@@ -2,11 +2,11 @@
 
 import { imageModel } from '@/config/models';
 import { STEP_NAMES } from '@/config/steps';
-import { BACKDROP_KEYS, STYLE_EMPTY, STYLE_SHORT, toneColors } from '@/config/style';
-import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
+import { BACKDROP_KEYS, emptyStyleText, STYLE_SHORT, toneColors } from '@/config/style';
+import { VIEW_NAMES } from '@/config/views';
 import { useBlobUrl } from '@/client/hooks';
-import { approvalReminders, backdropApprovalBlockers, sceneApprovalBlockers, sceneReminders } from '@/domain/approval';
-import { closeupDetail, shownSceneKeys } from '@/domain/closeup';
+import { backdropApprovalBlockers, remindersOf, sceneApprovalBlockers } from '@/domain/approval';
+import { closeupDetail, sceneViewAngles, shownSceneKeys } from '@/domain/closeup';
 import { currentView } from '@/domain/assets';
 import type { PromptKind } from '@/domain/types';
 import { BackdropThumb } from '@/components/ui/backdrop-thumb';
@@ -63,7 +63,7 @@ export function BackdropPlanSummary({ styleRows = true }: { styleRows?: boolean 
             const v = work.style[k].value;
             return (
               <Row key={k} label={STYLE_SHORT[k]} muted={!v && k !== 'props'}>
-                {v || (STYLE_EMPTY[k] ?? '未定')}
+                {v || emptyStyleText(k)}
               </Row>
             );
           })}
@@ -93,7 +93,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
         <div className="w-11 shrink-0">{ctx.backdrop ? <BackdropThumb backdrop={ctx.backdrop} /> : <span className="block aspect-[3/4] rounded-lg bg-soft" />}</div>
         {/* 特写有细节照时：背景＋细节照＋正面、侧面三视图（技术写法 15.6） */}
         {detail && <ViewMini id={detail.thumbId} label="特写用的细节照" />}
-        {(detail ? VIEW_ANGLES.slice(0, 2) : VIEW_ANGLES).map((a) => {
+        {sceneViewAngles(!!detail).map((a) => {
           const v = currentView(ctx.assets, work.id, a);
           return <ViewMini key={a} id={v?.confirmed ? v.thumbId : undefined} label={`${VIEW_NAMES[a]}三视图`} />;
         })}
@@ -107,7 +107,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
             const v = work.style[k];
             return (
               <Row key={k} label={STYLE_SHORT[k]} muted={!v.value}>
-                {v.value || (STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定'))}
+                {v.value || emptyStyleText(k)}
                 {v.source === 'recommend' && v.value && <span className="ml-1.5 text-label text-accent">小间推荐</span>}
               </Row>
             );
@@ -122,7 +122,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
 export function BlockerList({ kind }: { kind: PromptKind }) {
   const { ctx, setViewing, viewing } = useWorkspace();
   const blockers = kind === 'backdrop' ? backdropApprovalBlockers(ctx) : sceneApprovalBlockers(ctx);
-  const reminders = kind === 'scene' ? sceneReminders(ctx) : approvalReminders(ctx.work);
+  const reminders = remindersOf(kind, ctx);
   if (!blockers.length && !reminders.length) return null;
   const rows = [...blockers.map((b) => ({ ...b, lead: '还缺', tone: 'text-warn' })), ...reminders.map((b) => ({ ...b, lead: '提醒', tone: 'text-ink-2' }))];
   return (
