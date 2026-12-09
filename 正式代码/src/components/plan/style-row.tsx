@@ -1,7 +1,7 @@
 'use client';
 
 import { NO_PROPS, STYLE_OPTIONS, STYLE_SHORT, TONE_OPTIONS, type StyleKey } from '@/config/style';
-import { mutateWork } from '@/client/work-store';
+import { editWork } from '@/client/work-store';
 import type { StyleSource } from '@/domain/types';
 import { setStyle } from '@/domain/work';
 import { DraftInput } from '@/components/ui/draft-field';
@@ -26,7 +26,7 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
   const { ctx, workId } = useWorkspace();
   const v = ctx.work.style[k];
   const options = STYLE_OPTIONS[k] ?? [];
-  const set = (value: string) => void mutateWork(workId, (c) => setStyle(c.work, k, value, 'user'));
+  const set = (value: string) => editWork(workId, (c) => setStyle(c.work, k, value, 'user'));
   const label = (
     <span id={`style-${k}-label`} className="text-aux text-muted">
       {STYLE_SHORT[k]}

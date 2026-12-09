@@ -38,6 +38,8 @@ export const FAKE_SCRIPT: Record<string, { tool: string; input: Record<string, u
   纠正细节: { tool: 'update_info', input: { items: [{ field: 'keep', value: '蝴蝶结的两个圈不能变形', note: '测试' }] } },
   起名: { tool: 'rename_work', input: { name: '蝴蝶结耳坠' } },
   记录: { tool: 'record_story', input: { kind: 'theme', text: '雨后石阶上的蝴蝶结' } },
+  // 小间记下「暂无明确故事」：画布上的勾选框跟着勾上，已经记下的主题保留（2026-12-09 ①）
+  暂无故事: { tool: 'record_story', input: { kind: 'other', text: '暂时没有能讲的经历', noStory: true } },
   总结: { tool: 'draft_summary', input: { express: '雨后蝴蝶结的安静', feel: '安静、想凑近看', avoid: '太花、道具抢戏' } },
   推荐风格: { tool: 'set_style', input: { items: [{ field: 'light', value: '清冷晨光', basis: 'recommend', reason: '测试：贴合雨后的安静' }] } },
   // 「你说的」要核对原话（BC-013）：用户这句话里带「平铺」时摆放记为你说的；「冷灰」用户没说过，会被记为小间推荐

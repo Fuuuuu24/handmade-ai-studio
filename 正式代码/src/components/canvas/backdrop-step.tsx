@@ -7,7 +7,7 @@ import { BACKDROP_KEYS } from '@/config/style';
 import { chooseBackdropMode, pickBackdrop, saveToLibrary } from '@/client/backdrops';
 import { retrySlot } from '@/client/generation';
 import { useBlobUrl } from '@/client/hooks';
-import { mutateWork } from '@/client/work-store';
+import { editWork, mutateWork } from '@/client/work-store';
 import { listSavedBackdrops } from '@/data/repo';
 import { backdropConflicts } from '@/domain/conflicts';
 import { backdropApprovalStatus } from '@/domain/approval';
@@ -16,12 +16,12 @@ import { lastSlotTask, retryCheck, slotsOf, slotState } from '@/domain/generatio
 import { backdropStyleOf } from '@/domain/snapshot';
 import type { Backdrop, BackdropMode, BackdropRef, StorySummary } from '@/domain/types';
 import { clearBackdrop, confirmSummary, editSummary, keepStyleForSummary, setNoStory, styleLagsSummary } from '@/domain/work';
-import { ApproveButton } from '@/components/plan/approve-button';
-import { BackdropPlanSummary, BlockerList } from '@/components/plan/plan-summary';
+import { BackdropPlanSummary } from '@/components/plan/plan-summary';
 import { PromptSection } from '@/components/plan/prompt-section';
 import { StyleRow } from '@/components/plan/style-row';
 import { BackdropThumb } from '@/components/ui/backdrop-thumb';
 import { useConfirm } from '@/components/ui/dialog';
+import { SavedCheckbox } from '@/components/ui/saved-checkbox';
 import { DraftTextarea } from '@/components/ui/draft-field';
 import { useToast } from '@/components/ui/toast';
 import { useWorkspace } from '@/components/workspace/context';
@@ -95,7 +95,7 @@ function CurrentBackdrop({ locked }: { locked: boolean }) {
         {lag.length > 0 && <p className="text-warn">背景生成后改了{lag.join('、')}，想跟着变就重新设计背景</p>}
         {ctx.work.backdropMode === 'generate' && (
           <div className="mt-1">
-            <button type="button" className="btn btn-outline btn-sm" disabled={locked} onClick={() => void mutateWork(workId, (c) => clearBackdrop(c.work))}>
+            <button type="button" className="btn btn-outline btn-sm" disabled={locked} onClick={() => editWork(workId, (c) => clearBackdrop(c.work))}>
               重新设计背景
             </button>
           </div>
@@ -151,7 +151,7 @@ function StorySection({ locked }: { locked: boolean }) {
   const summary = story.summary ?? EMPTY;
   // 每项单独提交，基于数据库里的最新总结，不会覆盖小间刚改的其他项
   const savePart = (k: keyof StorySummary, v: string) =>
-    void mutateWork(workId, (c) => editSummary(c.work, { ...(c.work.story.summary ?? EMPTY), [k]: v }));
+    editWork(workId, (c) => editSummary(c.work, { ...(c.work.story.summary ?? EMPTY), [k]: v }));
   const chip = {
     none: <span className="chip">还没有总结</span>,
     draft: <span className="chip chip-warn">草稿，待确认</span>,
@@ -177,10 +177,10 @@ function StorySection({ locked }: { locked: boolean }) {
       ) : (
         <p className="text-aux text-muted">在左边和小间聊聊：灵感从哪来、想让顾客感受到什么</p>
       )}
-      <label className="flex items-center gap-1.5 text-aux text-muted">
-        <input type="checkbox" checked={story.noStory} onChange={(e) => void mutateWork(workId, (c) => setNoStory(c.work, e.target.checked))} />
-        暂无故事，按造型和材质来
-      </label>
+      {/* 暂无明确故事（AC-04.5）：没有能讲的经历或灵感来源；已经记下的主题、情绪照常用，总结仍要确认 */}
+      <SavedCheckbox className="flex w-fit items-center gap-1.5 text-aux text-muted" checked={story.noStory} onSave={(on) => mutateWork(workId, (c) => setNoStory(c.work, on))}>
+        暂无明确故事
+      </SavedCheckbox>
       <div className="flex flex-col gap-3.5 rounded-xl bg-white px-5 py-[18px]">
         {PARTS.map(([k, label, placeholder]) => (
           <div key={k} className="flex flex-col gap-1.5">
@@ -195,7 +195,7 @@ function StorySection({ locked }: { locked: boolean }) {
             type="button"
             className="btn btn-primary btn-sm"
             disabled={!summary.express.trim() || story.summaryState === 'confirmed' || locked}
-            onClick={() => void mutateWork(workId, (c) => confirmSummary(c.work))}
+            onClick={() => editWork(workId, (c) => confirmSummary(c.work))}
           >
             {story.summaryState === 'confirmed' ? '总结已确认' : '确认总结'}
           </button>
@@ -220,7 +220,7 @@ function StoryChangedNote({ locked }: { locked: boolean }) {
       <button type="button" className="btn btn-outline btn-sm" disabled={busy || locked} onClick={() => askAgent('共创总结改了，请按新总结检查并调整背景风格')}>
         让小间调整
       </button>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={locked} onClick={() => void mutateWork(workId, (c) => keepStyleForSummary(c.work))}>
+      <button type="button" className="btn btn-quiet btn-sm" disabled={locked} onClick={() => editWork(workId, (c) => keepStyleForSummary(c.work))}>
         不用改
       </button>
     </div>
@@ -416,13 +416,9 @@ export function BackdropStep() {
             <>
               <section className="flex flex-col gap-2.5 rounded-xl bg-white px-5 py-[18px]">
                 <h3 className="text-block font-semibold">背景方案</h3>
-                <BackdropPlanSummary />
+                <BackdropPlanSummary styleRows={false} />
               </section>
               <PromptSection kind="backdrop" locked={lockStyle} />
-              <section className="flex flex-col gap-2.5">
-                <BlockerList kind="backdrop" />
-                <ApproveButton kind="backdrop" />
-              </section>
             </>
           )}
           <Candidates locked={lockPick} />

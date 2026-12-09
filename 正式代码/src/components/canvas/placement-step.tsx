@@ -2,13 +2,12 @@
 
 import { RATIOS, RATIO_NOTES, type Ratio } from '@/config/ratios';
 import { SCENE_KEYS } from '@/config/style';
-import { mutateWork } from '@/client/work-store';
+import { editWork } from '@/client/work-store';
 import { sceneApprovalStatus } from '@/domain/approval';
 import { sceneConflicts } from '@/domain/conflicts';
 import { sceneStyleOf } from '@/domain/snapshot';
 import { cancelRevision, setRatio } from '@/domain/work';
-import { ApproveButton } from '@/components/plan/approve-button';
-import { BlockerList, PlanSummary } from '@/components/plan/plan-summary';
+import { PlanSummary } from '@/components/plan/plan-summary';
 import { PromptSection } from '@/components/plan/prompt-section';
 import { StyleRow } from '@/components/plan/style-row';
 import { useWorkspace } from '@/components/workspace/context';
@@ -27,7 +26,7 @@ function RevisionNote() {
         正在修改{from ? `第 ${from.round} 轮候选 ${from.slot + 1}` : '一张旧结果'}
         {rev.reasons.length ? `（不满意：${rev.reasons.join('、')}）` : ''}，改好后重新批准，原结果保留
       </span>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => void mutateWork(workId, (c) => cancelRevision(c.work))}>
+      <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => editWork(workId, (c) => cancelRevision(c.work))}>
         取消修改
       </button>
     </div>
@@ -78,22 +77,17 @@ export function PlacementStep() {
           value={work.ratio}
           disabled={locked}
           className="-mx-3"
-          onChange={(r) => void mutateWork(workId, (c) => setRatio(c.work, r as Ratio))}
+          onChange={(r) => editWork(workId, (c) => setRatio(c.work, r as Ratio))}
         />
         <span className="text-aux text-muted">{RATIO_NOTES[work.ratio]}</span>
       </section>
 
       <section className="flex flex-col gap-2.5 rounded-xl bg-white px-5 py-[18px]">
         <h3 className="text-block font-semibold">合成方案</h3>
-        <PlanSummary />
+        <PlanSummary styleRows={false} />
       </section>
 
       <PromptSection kind="scene" locked={locked} />
-
-      <section className="flex flex-col gap-2.5">
-        <BlockerList kind="scene" />
-        <ApproveButton kind="scene" />
-      </section>
       <NextStep step="placement" />
     </div>
   );

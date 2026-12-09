@@ -5,6 +5,7 @@ import { refOfBackdrop, refOfBuiltin } from '@/domain/backdrops';
 import { anyBusy, busyOf, type Busy } from '@/domain/generation';
 import { backdropBasisOf, backdropSnapshotOf, sceneBasisOf, sceneSnapshotOf } from '@/domain/snapshot';
 import type { BackdropBasis, BackdropRef, BackdropSnapshot, Id, SceneBasis, SceneSnapshot, Work, WorkState } from '@/domain/types';
+import { reportSaveProblem } from './save-problem';
 
 /* 作品的读取与修改。修改都经 mutateWork 排队执行：小间一次调用多个工具、界面同时编辑时，不会互相覆盖。 */
 
@@ -79,6 +80,12 @@ export function mutateWork(workId: Id, fn: (ctx: WorkContext) => Work | Promise<
     if (next !== ctx.work) await saveWork(next);
     return next;
   });
+}
+
+// 界面上点一下就存、不等结果的修改（选选项、点按钮、填完一栏）：失败时在页面顶部提示「没存上」，不吞掉错误（2026-12-09 S1）。
+// 要等结果、自己在原位置说明失败的，直接用 mutateWork
+export function editWork(workId: Id, fn: (ctx: WorkContext) => Work | Promise<Work>): void {
+  mutateWork(workId, fn).catch(reportSaveProblem);
 }
 
 // 删除作品：用户在确认框里点了「删除」之后（顶栏的删除按钮，或小间发起的 request_delete，PRD 4.2 第 5 条）。

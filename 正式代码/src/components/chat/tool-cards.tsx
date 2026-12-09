@@ -6,7 +6,7 @@ import { VIEW_NAMES, type ViewAngle } from '@/config/views';
 import { exportResult } from '@/client/export';
 import { generateViews, retrySlot } from '@/client/generation';
 import { useBlobUrl } from '@/client/hooks';
-import { mutateWork } from '@/client/work-store';
+import { editWork, mutateWork } from '@/client/work-store';
 import { logEvent } from '@/data/repo';
 import { anglesToGenerate, viewCheck } from '@/domain/assets';
 import { lastSlotTask, passed, retryCheck } from '@/domain/generation';
@@ -115,7 +115,7 @@ export function ViewsCard({ toolCallId, input, active }: { toolCallId: string; i
         >
           生成{angles.length ? ` ${angles.length} 张` : ''}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void mutateWork(workId, (c) => decideProposal(c.work, toolCallId, 'declined'))}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => editWork(workId, (c) => decideProposal(c.work, toolCallId, 'declined'))}>
           不用了
         </button>
         <span className="text-label text-muted">每张要花一张图的钱</span>
@@ -207,7 +207,7 @@ export function RetryCard({ toolCallId, input, active }: { toolCallId: string; i
         >
           {pending ? '提交中…' : '补齐这一张'}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void mutateWork(workId, (c) => decideProposal(c.work, toolCallId, 'declined'))}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => editWork(workId, (c) => decideProposal(c.work, toolCallId, 'declined'))}>
           不用了
         </button>
         <span className="text-label text-muted">要花一张图的钱</span>

@@ -15,7 +15,7 @@ import { closeDanglingCalls, pendingToolCall, turnProblem, userTextsAfterCall, u
 import { takeFirstMessage } from '@/client/first-message';
 import { addPhotos } from '@/client/uploads';
 import { loadMessages, saveMessages } from '@/data/repo';
-import { mutateWork } from '@/client/work-store';
+import { editWork } from '@/client/work-store';
 import { addCost } from '@/domain/work';
 import { useConfirm } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -113,7 +113,7 @@ function ChatSession({ initialMessages, registerSend, onBusyChange, onShowStep, 
       const cost = message.metadata?.costUSD;
       // 作品已经删了：这一轮的花费记不进作品了（服务端账本照常记）
       if (isAbort || isError || !cost || leavingRef.current) return;
-      void mutateWork(workId, (c) => addCost(c.work, cost)).catch((e) => console.error('对话花费没记上', e));
+      editWork(workId, (c) => addCost(c.work, cost));
     },
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;

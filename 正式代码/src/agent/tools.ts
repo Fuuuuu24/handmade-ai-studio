@@ -97,7 +97,7 @@ export const agentTools = {
   record_story: tool({
     outputSchema: toolOutput,
     description:
-      '记录用户讲的作品灵感、主题或情绪的要点（背景共创用），用用户自己的意思，不添加用户没说的经历或寓意。用户明确说暂时没有故事、想把重点放在造型和材质上时，noStory 填 true（画布上的「暂无明确故事」会勾上）；后来又讲出了故事，填 false。',
+      '记录用户讲的作品灵感、主题或情绪的要点（背景共创用），用用户自己的意思，不添加用户没说的经历或寓意。用户明确说没有能讲的经历或灵感来源时，noStory 填 true（画布上的「暂无明确故事」会勾上），已经记下的主题、情绪照常保留、照常用；后来又讲出了故事，填 false。',
     inputSchema: z.object({
       kind: z.enum(['inspiration', 'theme', 'emotion', 'other']),
       text: z.string().min(1).max(300),

@@ -10,7 +10,7 @@ import type { Asset, Work, WorkState } from '@/domain/types';
 import { approveScene, chooseBackdrop, confirmSummary, draftSummary, editSummary, openAsk, reviseFrom, setRatio, startSceneRound, suggestInfo, writePrompt } from '@/domain/work';
 import { backdrop, backdropPromptedWork, backdropWork, currentBasis, product, promptedWork, readyWork, result, stateOf, task, upload, view } from '@/test/fixtures';
 import { factsOf } from '@/domain/handoff';
-import { setInfo } from '@/domain/work';
+import { addStoryNote, setInfo, setNoStory } from '@/domain/work';
 import { stateSummary } from './state';
 
 const library = listedBuiltins().map((b) => refOfBuiltin(b.id)!);
@@ -45,6 +45,16 @@ describe('stateSummary（技术写法 13.12）', () => {
     expect(text).toContain('- 不能改的细节：未填；你的建议「叶脉纹不能改」待用户确认');
     expect(text).toContain('写合成提示词前：还有 1 条信息建议没处理：不能改的细节；现在用 draft_prompt 会被拒绝');
     expect(text).toContain('批准前提醒（不挡批准）');
+  });
+
+  it('「暂无明确故事」不等于没有主题情绪：有记录时照常用，什么都没有时才按造型和材质（2026-12-09 ①）', () => {
+    const work = setNoStory(backdropWork(), true);
+    expect(summarize(work)).toContain('用户表示暂无明确故事，也还没记下主题、情绪：重点放在造型和材质上');
+    const noted = addStoryNote(work, 'theme', '雨后的安静');
+    const text = summarize(noted);
+    expect(text).toContain('背景共创记录：[主题] 雨后的安静');
+    expect(text).toContain('用户表示暂无明确故事：没有能讲的经历或灵感来源，上面记下的要点照常用于总结和风格');
+    expect(summarize(setNoStory(noted, false))).not.toContain('暂无明确故事');
   });
 
   it('用模板：写明选定的内置模板、无参数，以及模板库里可选的背景图和编号', () => {

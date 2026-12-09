@@ -150,7 +150,13 @@ export function stateSummary(i: SummaryInput): string {
   if (work.backdropMode === 'generate' || work.story.summaryState !== 'none') {
     const notes = work.story.notes.slice(-8);
     lines.push(notes.length ? `背景共创记录：${notes.map((n) => `[${KIND_TEXT[n.kind]}] ${n.text}`).join('；')}` : '背景共创记录：还没有');
-    if (work.story.noStory) lines.push('用户表示暂无明确故事');
+    if (work.story.noStory) {
+      lines.push(
+        notes.length
+          ? '用户表示暂无明确故事：没有能讲的经历或灵感来源，上面记下的要点照常用于总结和风格'
+          : '用户表示暂无明确故事，也还没记下主题、情绪：重点放在造型和材质上',
+      );
+    }
     const sum = work.story.summary;
     const sumState = { none: '还没有', draft: '草稿，待用户确认', confirmed: '用户已确认' }[work.story.summaryState];
     lines.push(sum ? `共创总结（${sumState}）：表达「${sum.express}」；感受「${sum.feel || '未写'}」；避免「${sum.avoid || '未写'}」` : `共创总结：${sumState}`);

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { UPLOAD } from '@/config/upload';
-import { mutateWork } from '@/client/work-store';
+import { editWork } from '@/client/work-store';
 import { logEvent } from '@/data/repo';
 import { setChatModel, setImageModel, setNoStory } from '@/domain/work';
 import PromptBar from '@/components/bits/PromptBar/PromptBar';
@@ -87,10 +87,10 @@ export function Composer({ busy, onDraftChange, onSend, onFiles, onStop }: Props
                 {
                   key: 'no-story',
                   name: '/暂无故事',
-                  description: '没有特别的故事，按造型和材质来',
+                  description: '没有能讲的经历或灵感来源',
                   run: () => {
-                    void mutateWork(workId, (c) => setNoStory(c.work, true));
-                    send('这件作品暂无明确故事，按造型和材质来');
+                    editWork(workId, (c) => setNoStory(c.work, true));
+                    send('这件作品暂无明确故事');
                   },
                 },
               ]
@@ -106,7 +106,7 @@ export function Composer({ busy, onDraftChange, onSend, onFiles, onStop }: Props
                   value: work.chatModel,
                   disabled: busy || !chatModels.length,
                   options: chatModels.map((m) => ({ key: m.id, name: m.label, tag: m.vision ? undefined : '看不到照片' })),
-                  onChange: (id) => void mutateWork(workId, (c) => setChatModel(c.work, id)),
+                  onChange: (id) => editWork(workId, (c) => setChatModel(c.work, id)),
                 },
                 {
                   key: 'image',
@@ -116,7 +116,7 @@ export function Composer({ busy, onDraftChange, onSend, onFiles, onStop }: Props
                   disabled: busy || ctx.anyGenerating || !imageModels.length,
                   title: ctx.anyGenerating ? '正在生成，等这一批结束再换' : '换模型后要重新批准',
                   options: imageModels.map((m) => ({ key: m.id, name: m.label })),
-                  onChange: (id) => void mutateWork(workId, (c) => setImageModel(c.work, id)),
+                  onChange: (id) => editWork(workId, (c) => setImageModel(c.work, id)),
                 },
               ]
         }

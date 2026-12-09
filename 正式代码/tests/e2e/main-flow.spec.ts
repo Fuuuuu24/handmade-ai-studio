@@ -524,3 +524,135 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     await expect(canvas(page).getByText('已从模板库删除')).toBeVisible();
   });
 });
+
+// 本地数据库里这件作品现在存的值（不经界面），用来确认勾选真的存进去了
+type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }> };
+async function storedWork(page: Page): Promise<StoredWork> {
+  const id = page.url().match(/(work_[^/?#]+)/)![1];
+  return page.evaluate(
+    (id) =>
+      new Promise<StoredWork>((resolve, reject) => {
+        const req = indexedDB.open('yijian');
+        req.onsuccess = () => {
+          const db = req.result;
+          const get = db.transaction('works').objectStore('works').get(id);
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+          get.onerror = () => reject(get.error);
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    id,
+  );
+}
+
+const BACKDROP_PROMPT = '一张不含任何饰品和文字的电商主图背景：苔绿手工纸，清冷晨光从左上方斜照，画面中下方留出放耳饰的位置。';
+
+test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 ①④⑤⑥、S3）', () => {
+  test('「暂无明确故事」和「未知」点了就存：空记录、有主题记录、连续快点、刷新后保持，小间记下的同步到画布', async ({ page }) => {
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    const noStory = canvas(page).getByRole('checkbox', { name: '暂无明确故事' });
+
+    // 空记录时勾上、取消
+    await noStory.check();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(true);
+    await noStory.uncheck();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+
+    // 有主题记录时勾上，主题记录保留；连续快点三下以最后一下为准
+    await say(page, '灵感是雨后的石阶【测试：记录】');
+    await step(page, '背景').click();
+    await expect(canvas(page).getByText('雨后石阶上的蝴蝶结')).toBeVisible();
+    await noStory.check();
+    await noStory.click();
+    await noStory.click();
+    await noStory.click();
+    await expect(noStory).not.toBeChecked();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+    await noStory.check();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(true);
+    await page.reload();
+    await step(page, '背景').click();
+    await expect(noStory).toBeChecked();
+    await expect(canvas(page).getByText('雨后石阶上的蝴蝶结')).toBeVisible();
+
+    // 取消后由小间记下「暂无明确故事」：画布跟着勾上，之前的主题还在
+    await noStory.uncheck();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+    await say(page, '其实没什么特别的经历【测试：暂无故事】');
+    await step(page, '背景').click();
+    await expect(noStory).toBeChecked();
+    expect((await storedWork(page)).story.notes.map((n) => n.text)).toEqual(['雨后石阶上的蝴蝶结', '暂时没有能讲的经历']);
+
+    // 信息：核心字段的「未知」
+    await step(page, '信息').click();
+    const unknown = canvas(page).getByRole('checkbox', { name: '未知' }).first();
+    await unknown.check();
+    await expect(canvas(page).getByRole('textbox', { name: /^品类/ })).toBeDisabled();
+    await expect.poll(async () => (await storedWork(page)).info.category.unknown).toBe(true);
+    await page.reload();
+    await step(page, '信息').click();
+    await expect(unknown).toBeChecked();
+    await unknown.uncheck();
+    await expect(canvas(page).getByRole('textbox', { name: /^品类/ })).toBeEnabled();
+    await expect.poll(async () => (await storedWork(page)).info.category.unknown).toBe(false);
+  });
+
+  test('提示词卡：批准滑块在标题行、还缺紧贴标题；一键复制；长提示词限高在框里滚动；画布上的方案卡不再重复风格项', async ({ page, context }, info) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    await say(page, '就按你推荐的来【测试：背景风格】【测试：背景提示词】【测试：批准背景】');
+    await step(page, '背景').click();
+
+    const card = canvas(page).getByRole('region', { name: '背景提示词' });
+    const title = card.getByRole('heading', { name: '背景提示词' });
+    const slider = card.getByRole('slider', { name: /滑动批准并生成两张背景/ });
+    const box = card.getByRole('textbox', { name: '完整背景提示词' });
+    await expect(slider).toBeVisible();
+    await expect(canvas(page).getByRole('slider')).toHaveCount(1); // 原来卡片下面那个不在了
+    const [t, s] = [(await title.boundingBox())!, (await slider.boundingBox())!];
+    expect(Math.abs(t.y + t.height / 2 - (s.y + s.height / 2))).toBeLessThan(12); // 和标题在同一行
+    const missing = card.getByText('还缺：共创总结还没确认');
+    await expect(missing).toBeVisible();
+    expect((await missing.boundingBox())!.y).toBeLessThan((await box.boundingBox())!.y); // 还缺在输入框上面
+    await card.screenshot({ path: info.outputPath('backdrop-prompt-card.png') });
+
+    // 一键复制
+    await card.getByRole('button', { name: '复制背景提示词' }).click();
+    await expect(page.getByText('已复制背景提示词')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(BACKDROP_PROMPT);
+
+    // 长提示词：输入框最高约 10 行，超出在框里滚动
+    await box.fill(BACKDROP_PROMPT.repeat(16));
+    const h = (await box.boundingBox())!.height;
+    expect(h).toBeGreaterThan(150);
+    expect(h).toBeLessThanOrEqual(230);
+    expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 2000 });
+    await canvas(page).screenshot({ path: info.outputPath('backdrop-step-long-prompt.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await box.press('Escape');
+
+    // 画布上的背景方案卡不再重复背景风格五项；对话里的批准卡片照旧列全
+    const plan = canvas(page).getByRole('heading', { name: '背景方案' }).locator('xpath=ancestor::section[1]');
+    await expect(plan.getByText('固定', { exact: true })).toBeVisible();
+    await expect(plan.getByText('色调', { exact: true })).toHaveCount(0);
+    const chatCard = chat(page).getByText('确认这版背景方案').locator('xpath=ancestor::div[contains(@class,"rounded-[14px]")]');
+    await expect(chatCard.getByText('色调', { exact: true })).toBeVisible();
+
+    // 摆放：合成提示词的滑块也在标题行；合成方案卡不再重复摆放卡的几项
+    await step(page, '摆放').click();
+    await expect(canvas(page).getByRole('region', { name: '合成提示词' }).getByRole('slider', { name: /滑动批准并生成两张/ })).toBeVisible();
+    const scenePlan = canvas(page).getByRole('heading', { name: '合成方案' }).locator('xpath=ancestor::section[1]');
+    await expect(scenePlan.getByText('保真', { exact: true })).toBeVisible();
+    await expect(scenePlan.getByText('构图', { exact: true })).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 1400 });
+    await canvas(page).screenshot({ path: info.outputPath('placement-step.png') });
+  });
+});

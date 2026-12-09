@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { resumeActiveTasks } from '@/client/generation';
+import { dismissSaveProblem, saveProblem, subscribeSaveProblem } from '@/client/save-problem';
 import { exportTrialRecord } from '@/client/trial';
 import { clearedPending, dbNotice, dismissCleared, subscribeDbNotice, type DbNotice } from '@/data/db';
 import { ConfirmProvider, Modal } from '@/components/ui/dialog';
@@ -84,6 +85,23 @@ function DbNoticeBar() {
   );
 }
 
+// 界面上的修改没存上（client/save-problem.ts，2026-12-09 S1）：一直留着，点「知道了」才收起
+function SaveProblemBar() {
+  const problem = useSyncExternalStore(subscribeSaveProblem, saveProblem, () => null);
+  if (!problem) return null;
+  return (
+    <div role="alert" className="flex items-center gap-3 bg-bad-bg px-5 py-2 text-aux text-bad">
+      <span className="min-w-0 flex-1">有内容没存上：{problem}。刷新页面后再试；一直这样的话，可能是浏览器存储满了</span>
+      <button type="button" className="mini-btn" onClick={() => location.reload()}>
+        刷新
+      </button>
+      <button type="button" className="mini-btn" onClick={dismissSaveProblem}>
+        知道了
+      </button>
+    </div>
+  );
+}
+
 // 图标栏（沿用 v2／v3）：收起 60px 只显示图标，悬停或键盘聚焦时展开到 196px、盖在内容上（宽度见 globals.css 的 --spacing-rail*）。
 // 作品、模板库、历史结果的内容区左边留够了展开后的宽度，不会被盖住（page-frame.tsx）；工作区左边是对话，展开时会盖住一点
 export function AppShell({ children }: { children: ReactNode }) {
@@ -125,6 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </aside>
             <main className="ml-rail flex h-full min-w-0 flex-col">
               <DbNoticeBar />
+              <SaveProblemBar />
               {resumeProblem && (
                 <p role="alert" className="bg-bad-bg px-5 py-2 text-aux text-bad">
                   {resumeProblem}（刷新页面再试）

@@ -34,8 +34,9 @@ function ViewMini({ id, label }: { id: string | undefined; label: string }) {
   );
 }
 
-// 背景方案（PRD AC-07.1）：色调、背景、光线、装饰道具、背景禁止项、张数
-export function BackdropPlanSummary() {
+// 背景方案（PRD AC-07.1）：色调、背景、光线、装饰道具、背景禁止项、张数。
+// styleRows=false：画布上紧挨着背景风格卡，不再把五项列一遍，只留风格卡里没有的（2026-12-09 S3）；对话里的批准卡片照旧列全
+export function BackdropPlanSummary({ styleRows = true }: { styleRows?: boolean }) {
   const { ctx } = useWorkspace();
   const { work } = ctx;
   const colors = toneColors(work.style.tone.value);
@@ -56,22 +57,24 @@ export function BackdropPlanSummary() {
         <span>两张背景，选一张</span>
       </div>
       <dl className="flex flex-col">
-        {BACKDROP_KEYS.map((k) => {
-          const v = work.style[k].value;
-          return (
-            <Row key={k} label={STYLE_SHORT[k]} muted={!v && k !== 'props'}>
-              {v || (k === 'props' ? NO_PROPS : '未定')}
-            </Row>
-          );
-        })}
+        {styleRows &&
+          BACKDROP_KEYS.map((k) => {
+            const v = work.style[k].value;
+            return (
+              <Row key={k} label={STYLE_SHORT[k]} muted={!v && k !== 'props'}>
+                {v || (k === 'props' ? NO_PROPS : '未定')}
+              </Row>
+            );
+          })}
         <Row label="固定">画面里没有任何饰品和文字，留出放饰品的位置</Row>
       </dl>
     </div>
   );
 }
 
-// 合成方案（PRD AC-07.1）：保真要求、所用背景图和三张三视图、摆放、构图、合成禁止项、比例、候选数量
-export function PlanSummary({ compact = false }: { compact?: boolean }) {
+// 合成方案（PRD AC-07.1）：保真要求、所用背景图和三张三视图、摆放、构图、合成禁止项、比例、候选数量。
+// styleRows=false：画布上紧挨着摆放卡，不再把摆放卡的几项列一遍（2026-12-09 S3）；对话里的批准卡片照旧列全
+export function PlanSummary({ compact = false, styleRows = true }: { compact?: boolean; styleRows?: boolean }) {
   const { ctx } = useWorkspace();
   const { work } = ctx;
   const keep = work.info.keep.value;
@@ -93,15 +96,16 @@ export function PlanSummary({ compact = false }: { compact?: boolean }) {
         <span className="min-w-0 truncate pb-0.5 text-aux text-muted">{ctx.backdrop ? `背景「${ctx.backdrop.name}」＋三视图` : '还没选背景图'}</span>
       </div>
       <dl className="flex flex-col">
-        {SCENE_KEYS.filter((k) => !compact || work.style[k].value || k !== 'bannedScene').map((k) => {
-          const v = work.style[k];
-          return (
-            <Row key={k} label={STYLE_SHORT[k]} muted={!v.value}>
-              {v.value || (k === 'bannedScene' ? '没写' : '未定')}
-              {v.source === 'recommend' && v.value && <span className="ml-1.5 text-label text-accent">小间推荐</span>}
-            </Row>
-          );
-        })}
+        {styleRows &&
+          SCENE_KEYS.filter((k) => !compact || work.style[k].value || k !== 'bannedScene').map((k) => {
+            const v = work.style[k];
+            return (
+              <Row key={k} label={STYLE_SHORT[k]} muted={!v.value}>
+                {v.value || (k === 'bannedScene' ? '没写' : '未定')}
+                {v.source === 'recommend' && v.value && <span className="ml-1.5 text-label text-accent">小间推荐</span>}
+              </Row>
+            );
+          })}
         <Row label="保真">按三视图还原颜色、数量、轮廓和连接结构{keep ? `；特别注意：${keep}` : ''}</Row>
       </dl>
     </div>
