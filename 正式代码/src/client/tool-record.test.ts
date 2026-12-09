@@ -9,7 +9,7 @@ describe('recordText：对话里的操作记录只写做了什么、改了哪些
       message: '已写成待确认建议：品类「耳饰」、材料「925 银」（用户接受或同意你代点后才生效）',
       changes: ['品类「耳饰」', '材料「925 银」'],
     };
-    expect(recordText('update_info', out)).toBe('整理商品信息：品类「耳饰」、材料「925 银」');
+    expect(recordText('update_info', out)).toBe('写信息建议，等你确认：品类「耳饰」、材料「925 银」');
     expect(recordText('use_backdrop', { ok: true, message: '已选用背景图「雨后清晨」（内置模板，暂无参数）；背景做法换成了「用模板库里的」', changes: ['背景图「雨后清晨」'] })).toBe(
       '选用模板库里的背景：背景图「雨后清晨」',
     );
@@ -43,8 +43,13 @@ describe('recordText：对话里的操作记录只写做了什么、改了哪些
     expect(recordText('use_backdrop', { ok: true, message: '背景本来就是「雨后清晨」' })).toBe('背景本来就是「雨后清晨」');
   });
 
+  it('替你点只点成一部分：没点成的也写进记录（代码审查 2026-12-09，不吞掉失败）', () => {
+    const out = { ok: true, message: '替用户点了：正面三视图可以用（用户说「同意」）；没点成：选这张背景（背景正在生成）', changes: ['正面三视图可以用', '没点成：选这张背景（背景正在生成）'] };
+    expect(recordText('confirm_for_user', out)).toBe('替你点：正面三视图可以用；没点成：选这张背景（背景正在生成）');
+  });
+
   it('doing：没登记的工具名原样返回', () => {
-    expect(doing('update_info')).toBe('整理商品信息');
+    expect(doing('update_info')).toBe('写信息建议，等你确认');
     expect(doing('some_new_tool')).toBe('some_new_tool');
   });
 });

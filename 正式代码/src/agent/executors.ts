@@ -239,7 +239,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       await change(workId, (c) =>
         checked.reduce((w, it) => setStyle(w, it.field, it.value, it.said ? 'said' : 'recommend', it.reason, it.said ? it.quote?.trim() : undefined), c.work),
       );
-      const list = checked.map((it) => `${STYLE_LABELS[it.field]}「${it.value || '（清空）'}」${it.said ? '' : '（推荐，待确认）'}`);
+      const list = checked.map((it) => `${STYLE_LABELS[it.field]}「${it.value || '（清空）'}」${it.said ? '' : it.downgraded ? '（原话里没找到，记为推荐）' : '（推荐，待确认）'}`);
       const down = checked.filter((it) => it.downgraded);
       const note = down.length
         ? `。其中${down.map((it) => `${STYLE_LABELS[it.field]}${it.quote?.trim() ? `（「${it.quote.trim()}」）` : '（没附原话）'}`).join('、')}在用户的原话里没找到，已记为「小间推荐」，是建议、不是用户说的`
@@ -442,8 +442,9 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       const r = await proxyConfirm(workId, quote, only, deps.userTextsAfter);
       if (!r.ok) return refuse(r.reason);
       const list = r.done.map((it) => it.text);
-      const failed = r.failed.length ? `；没点成：${r.failed.map((f) => `${f.item.text}（${f.reason}）`).join('；')}` : '';
-      return done(`替用户点了：${list.join('；')}（用户说「${quote.trim()}」）${failed}`, list);
+      // 没点成的也列进对话里的记录，用户看得到（不吞掉失败）
+      const missed = r.failed.map((f) => `没点成：${f.item.text}（${f.reason}）`);
+      return done(`替用户点了：${list.join('；')}（用户说「${quote.trim()}」）${missed.length ? `；${missed.join('；')}` : ''}`, [...list, ...missed]);
     }
     case 'next_step': {
       const { step } = rawInput as Input<'next_step'>;

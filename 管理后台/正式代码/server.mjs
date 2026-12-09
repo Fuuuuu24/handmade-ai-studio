@@ -66,8 +66,9 @@ export function createApp({
           throw new AppError("修改请求必须使用 JSON", 415);
         const forCredentials = url.pathname === "/api/credentials";
         const limit = forCredentials ? MAX_CREDENTIAL_BODY : MAX_BODY;
-        let body = "",
-          bytes = 0;
+        // 先收齐字节再按 UTF-8 解码：一个汉字的几个字节可能被分在两块里，逐块拼字符串会变成乱码
+        const chunks = [];
+        let bytes = 0;
         for await (const chunk of req) {
           bytes += chunk.length;
           if (bytes > limit)
@@ -75,8 +76,9 @@ export function createApp({
               `请求过大，最多 ${forCredentials ? "8 KB" : "512 KB"}`,
               413,
             );
-          body += chunk;
+          chunks.push(chunk);
         }
+        const body = Buffer.concat(chunks).toString("utf8");
         let action;
         try {
           action = JSON.parse(body);

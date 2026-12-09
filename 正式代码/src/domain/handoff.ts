@@ -76,7 +76,11 @@ export function factsOf(s: WorkState): Record<string, Fact> {
     f[`${name}三视图`] = { text: st.view ? (st.view.confirmed ? '已确认' : '待确认') : st.generating ? '生成中' : '还没有', id: st.view?.id };
   }
   const uploads = activeUploads(s.assets, work.id);
-  f['细节照'] = { text: `${uploads.filter((a) => a.kind === 'detail').length} 张` };
+  const details = uploads.filter((a) => a.kind === 'detail');
+  f['细节照'] = { text: `${details.length} 张` };
+  // 特写用哪张：换了一张也要让小间知道（技术写法 15.6）；按商品页的顺序编号
+  const used = closeupDetail(work, s.assets);
+  if (used) f['特写用的细节照'] = { text: `第 ${details.findIndex((a) => a.id === used.id) + 1} 张`, id: used.id };
   f['未分类的照片'] = { text: `${uploads.filter((a) => a.kind === 'unsorted').length} 张` };
   for (const k of INFO_KEYS) {
     f[INFO_FIELDS[k].label] = { text: infoText(s, k) };

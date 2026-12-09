@@ -4,6 +4,7 @@ import { ASSET_KINDS } from '@/config/upload';
 import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
 import { getBlob, listSavedBackdrops } from '@/data/repo';
 import { activeUploads, angleUpload, currentView } from '@/domain/assets';
+import { closeupDetail } from '@/domain/closeup';
 import { libraryList } from '@/domain/backdrops';
 import type { BackdropRef } from '@/domain/types';
 import { backdropImage } from './backdrops';
@@ -40,8 +41,11 @@ export function chatPhotos(ctx: WorkContext, first: readonly ChatPhoto[] = []): 
   }
   const bd = ctx.backdrop;
   if (bd) add({ id: bd.id, label: `选定的背景图「${bd.name}」${bd.placeholder ? '（内置模板的示意色块，图还没提供）' : ''}`, blob: () => backdropThumb(bd) });
+  // 特写用的那张细节照排在背景图后面，保证看得到（技术写法 15.6）；照片都写编号，和作品状态里的编号、pick_detail_photo 对得上
+  const used = closeupDetail(work, ctx.assets);
+  if (used) add({ id: used.id, label: `特写用的细节照（${used.id}）`, blob: () => getBlob(used.thumbId) });
   for (const a of activeUploads(ctx.assets, work.id).filter((x) => x.kind === 'detail' || x.kind === 'unsorted')) {
-    add({ id: a.id, label: `${ASSET_KINDS[a.kind]}照片`, blob: () => getBlob(a.thumbId) });
+    add({ id: a.id, label: `${ASSET_KINDS[a.kind]}照片（${a.id}）`, blob: () => getBlob(a.thumbId) });
   }
   return list.slice(0, MAX_PHOTOS);
 }

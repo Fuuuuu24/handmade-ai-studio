@@ -3,7 +3,7 @@ import type { ToolName, ToolOutput } from '@/agent/tools';
 /* 小间每次调用工具，在对话里留的那一行记录（AC-11.4）：做了什么、改了哪些 */
 
 const TOOL_DOING: Record<ToolName, string> = {
-  update_info: '整理商品信息',
+  update_info: '写信息建议，等你确认',
   rename_work: '改作品名',
   set_photo_kind: '给照片分类',
   propose_views: '准备生成三视图',

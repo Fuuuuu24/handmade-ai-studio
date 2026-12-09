@@ -4,8 +4,8 @@ import { promptedWork, readyWork, stateOf, upload } from '@/test/fixtures';
 import { sceneApprovalBlockers, sceneApprovalStatus, scenePromptStatus, sceneReminders } from './approval';
 import { closeupDetail, detailPhotos, isCloseupFraming, shownSceneKeys } from './closeup';
 import { diffSceneBasis, sceneBasisOf, sceneSnapshotOf } from './snapshot';
-import type { Work } from './types';
-import { approveScene, setDetailId, setStyle, writePrompt } from './work';
+import type { Result, Work } from './types';
+import { approveScene, reviseFrom, setDetailId, setStyle, writePrompt } from './work';
 
 const closeup = (w: Work, focus = '扣头') => setStyle(setStyle(w, 'framing', '特写', 'user'), 'focus', focus, 'user');
 const texts = (bs: { text: string }[]) => bs.map((b) => b.text);
@@ -18,6 +18,11 @@ describe('细节特写（技术写法 15.6 第一段）', () => {
     expect(isCloseupFraming('近景')).toBe(false);
     expect(isCloseupFraming('')).toBe(false);
     expect(isCloseupFraming(undefined)).toBe(false);
+    // 否定的说法不算（代码审查 2026-12-09）
+    expect(isCloseupFraming('全景，不用特写')).toBe(false);
+    expect(isCloseupFraming('不要特写')).toBe(false);
+    expect(isCloseupFraming('非特写')).toBe(false);
+    expect(isCloseupFraming('特写，不要手')).toBe(true);
     expect(shownSceneKeys('全景')).toEqual(SCENE_KEYS.filter((k) => k !== 'focus'));
     expect(shownSceneKeys('特写')).toEqual([...SCENE_KEYS]);
   });
@@ -27,7 +32,7 @@ describe('细节特写（技术写法 15.6 第一段）', () => {
     const older = upload(work.id, 'detail', { createdAt: 1 });
     const newer = upload(work.id, 'detail', { createdAt: 2 });
     const all = [...assets, older, newer, upload(work.id, 'unsorted')];
-    expect(detailPhotos(all, work.id).map((a) => a.id)).toEqual([newer.id, older.id]);
+    expect(detailPhotos(all, work.id).map((a) => a.id)).toEqual([older.id, newer.id]); // 和商品页、照片编号同一个顺序
     expect(closeupDetail(work, all)).toBeNull(); // 全景
     const c = closeup(work);
     expect(closeupDetail(c, assets)).toBeNull(); // 没有细节照
@@ -66,6 +71,21 @@ describe('细节特写（技术写法 15.6 第一段）', () => {
     const more = [...all, other];
     expect(diffSceneBasis(written.prompt!.basis, sceneBasisOf(written, more))).toEqual(['细节照']); // 新传的成了默认
     expect(diffSceneBasis(written.prompt!.basis, sceneBasisOf(setDetailId(written, detail.id), more))).toEqual([]);
+  });
+
+  it('点「全景」和不填一样，不让提示词和批准失效；从全景的旧结果修改，保留现在写着的特写部位（代码审查 2026-12-09）', () => {
+    const { work, assets } = promptedWork();
+    const a = approveScene(stateOf(work, assets));
+    if (!a.ok) throw new Error('应当可以批准');
+    const wide = setStyle(a.work, 'framing', '全景', 'user');
+    expect(sceneApprovalStatus(stateOf(wide, assets, { approval: a.approval }))).toEqual({ kind: 'valid' });
+    expect(scenePromptStatus(wide, sceneBasisOf(wide, assets))).toEqual({ kind: 'ok' });
+
+    const later = closeup(a.work, '耳钩');
+    const result = { id: 'res_1', round: 1, slot: 0, issues: [] } as unknown as Result;
+    const revised = reviseFrom(later, result, a.approval, []);
+    expect(revised.style.framing.value).toBe('');
+    expect(revised.style.focus.value).toBe('耳钩');
   });
 
   it('改景别、特写部位、换细节照，合成批准都会失效；旧批准的快照没有细节照这一项，照样有效', () => {
