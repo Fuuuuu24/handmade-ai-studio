@@ -82,7 +82,6 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
               }`}
               disabled={locked}
               placeholder="自己描述"
-              title="选项里没有的说法写在这里"
               value={custom}
               onCommit={(text) => text.trim() !== custom && set(text)}
             />

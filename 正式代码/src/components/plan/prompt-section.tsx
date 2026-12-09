@@ -39,15 +39,14 @@ export function PromptSection({ kind, locked }: { kind: PromptKind; locked: bool
         </h3>
         {chip}
         {prompt?.edited && <span className="chip">已手动修改</span>}
-        <span className="ml-auto text-label text-muted">由小间撰写，你可以直接改</span>
       </div>
-      {ps.kind === 'stale' && <p className="text-aux text-warn">写完后改了：{ps.changed.join('、')}。需要小间重写，或者你确认后再批准。</p>}
+      {ps.kind === 'stale' && <p className="text-aux text-warn">写完后改了：{ps.changed.join('、')}</p>}
       {wait && (
         <p className="text-aux text-ink-2">
           {wait.text}，处理完小间才能{prompt?.text.trim() ? '改' : '写'}{name}。
         </p>
       )}
-      {ps.kind === 'unchecked' && <p className="text-aux text-warn">你改过{name}，还没核对它和方案是否一致。</p>}
+      {ps.kind === 'unchecked' && <p className="text-aux text-warn">你改过{name}，还没核对</p>}
       {ps.kind === 'conflict' && (
         <ul className="list-disc pl-5 text-aux text-bad">
           {ps.conflicts.map((c) => (

@@ -90,9 +90,8 @@ export function InfoStep() {
           <InfoRow key={k} k={k} />
         ))}
       </div>
-      <p className="mt-3 text-aux text-muted">改动品类、材料、尺寸或不能改的细节后，已经写好的提示词和批准需要重新确认。</p>
       <Followups />
-      <div className="max-w-[640px]">
+      <div className="mt-4 max-w-[640px]">
         <NextStep step="info" />
       </div>
     </div>
@@ -107,7 +106,7 @@ function Followups() {
   return (
     <section className="mt-8 flex max-w-[640px] flex-col gap-2">
       <h3 className="text-block font-semibold">记下的后续需求</h3>
-      <p className="text-aux text-muted">本期先不做，记下来给以后的版本参考；不会写进这次的提示词。</p>
+      <p className="text-aux text-muted">不会写进这次的提示词</p>
       <ul className="flex flex-col gap-1 text-body text-ink-2">
         {list.map((f) => (
           <li key={f.id} className="flex items-center gap-2">

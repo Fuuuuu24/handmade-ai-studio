@@ -71,13 +71,13 @@ export function Composer({ busy, onDraftChange, onSend, onFiles, onStop }: Props
         inputId="chat-input"
         inputName="message"
         inputLabel="和小间说"
-        placeholder="说说你的作品，或者想怎么改…（输入 / 看快捷命令）"
+        placeholder="说说你的作品，或者想怎么改…"
         busy={busy}
         onSend={send}
         onStop={onStop}
         sourcesLabel="添加"
         sourcesDisabled={uploadLocked}
-        sourcesTitle={ctx.busy.views || ctx.busy.scene ? '正在生成，等这一轮结束再加照片' : '上传作品照片（先放进「未分类」，在「商品」里选类型）'}
+        sourcesTitle={ctx.busy.views || ctx.busy.scene ? '正在生成，等这一轮结束再加照片' : '上传作品照片'}
         sources={[{ key: 'photo', name: '上传作品照片', description: 'JPG、PNG、WebP', icon: 'image', onPick: () => fileRef.current?.click() }]}
         commands={
           busy
@@ -114,7 +114,7 @@ export function Composer({ busy, onDraftChange, onSend, onFiles, onStop }: Props
                   prefix: '生图',
                   value: work.imageModel,
                   disabled: busy || ctx.anyGenerating || !imageModels.length,
-                  title: ctx.anyGenerating ? '正在生成，等这一批结束再换' : '换生图模型后需要重新批准；已确认的三视图和选定的背景图照常可用',
+                  title: ctx.anyGenerating ? '正在生成，等这一批结束再换' : '换模型后要重新批准',
                   options: imageModels.map((m) => ({ key: m.id, name: m.label })),
                   onChange: (id) => void mutateWork(workId, (c) => setImageModel(c.work, id)),
                 },

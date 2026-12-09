@@ -98,7 +98,7 @@ export function ViewsCard({ toolCallId, input, active }: { toolCallId: string; i
   const check = viewCheck(ctx.assets, ctx.tasks, workId, angles, ctx.busy);
   return (
     <Card title="生成三视图？">
-      <p className="text-aux text-ink-2">{input.note ?? `按${names || '三个角度'}照片各生成一张白底图，出来后逐张对照原图确认；合成只用三视图。`}</p>
+      <p className="text-aux text-ink-2">{input.note ?? `按${names || '三个角度'}照片各生成一张白底图`}</p>
       {!check.ok && <p className="text-aux text-warn">{check.reason}</p>}
       {problem && <p className="text-aux text-warn">{problem}</p>}
       <div className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export function RetryCard({ toolCallId, input, active }: { toolCallId: string; i
   return (
     <Card title="补齐这一张？">
       <p className="text-aux text-ink-2">
-        {what}没有生成出来{error ? `：${error}` : ''}。按批准时的方案再生成这一张。
+        {what}没有生成出来{error ? `：${error}` : ''}
       </p>
       {!check.ok && <p className="text-aux text-warn">现在不能补齐：{check.reason}</p>}
       {problem && <p className="text-aux text-warn">{problem}</p>}
@@ -293,7 +293,7 @@ export function AskCard({ toolCallId, active }: { toolCallId: string; active: bo
           </li>
         ))}
       </ol>
-      {pick && <p className="text-label text-muted">图里不能有饰品，请先看一眼</p>}
+      {pick && <p className="text-label text-muted">图里不能有饰品</p>}
       {active ? (
         <div className="flex items-center gap-2">
           <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => askAgent('同意')}>
@@ -302,7 +302,6 @@ export function AskCard({ toolCallId, active }: { toolCallId: string; active: bo
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => askAgent('不用了')}>
             不用了
           </button>
-          <span className="text-label text-muted">也可以直接打字，比如只同意其中几样</span>
         </div>
       ) : (
         <p className="text-label text-muted">还没代点</p>

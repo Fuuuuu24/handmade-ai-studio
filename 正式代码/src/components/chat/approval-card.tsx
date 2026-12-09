@@ -42,9 +42,6 @@ export function ApprovalCard({ kind, active, done }: { kind: PromptKind; active:
       {backdrop ? <BackdropPlanSummary /> : <PlanSummary compact />}
       <BlockerList kind={kind} />
       <ApproveButton kind={kind} />
-      <p className="text-label text-muted">
-        {backdrop ? '批准后按这版方案生成两张背景，你选一张；之后再改背景风格，需要重新批准。' : '批准后按这版方案和提示词生成两张；之后再改任何内容，需要重新批准。'}
-      </p>
     </div>
   );
 }

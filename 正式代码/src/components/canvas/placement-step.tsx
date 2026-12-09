@@ -25,7 +25,7 @@ function RevisionNote() {
     <div className="flex items-center gap-3 rounded-lg bg-white px-3.5 py-2.5 text-aux text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">
       <span className="min-w-0 flex-1">
         正在修改{from ? `第 ${from.round} 轮候选 ${from.slot + 1}` : '一张旧结果'}
-        {rev.reasons.length ? `（不满意：${rev.reasons.join('、')}）` : ''}，已恢复那一版的方案。改好后重新批准，原结果会保留；问题出在背景时，回「背景」换一张或重新生成。
+        {rev.reasons.length ? `（不满意：${rev.reasons.join('、')}）` : ''}，改好后重新批准，原结果保留
       </span>
       <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => void mutateWork(workId, (c) => cancelRevision(c.work))}>
         取消修改
@@ -48,17 +48,14 @@ export function PlacementStep() {
         {ap.kind === 'valid' && <span className="chip chip-ok">第 {ctx.approval!.version} 版已批准</span>}
         {ap.kind === 'stale' && <span className="chip chip-warn">批准已失效</span>}
       </StepHead>
-      {ap.kind === 'stale' && <p className="-mt-3 text-aux text-warn">批准后改了：{ap.changed.join('、')}。需要重新批准才能生成。</p>}
+      {ap.kind === 'stale' && <p className="-mt-3 text-aux text-warn">批准后改了：{ap.changed.join('、')}</p>}
       {locked && <p className="-mt-3 text-aux text-muted">正在生成这一轮，方案锁定中。</p>}
       <RevisionNote />
 
       <section className="flex flex-col gap-1" aria-labelledby="scene-card">
-        <div className="flex items-baseline gap-2">
-          <h3 id="scene-card" className="text-block font-semibold">
-            摆放卡
-          </h3>
-          <span className="text-aux text-muted">支架、挂钩、首饰托盘写在摆放里；背景里没有的，合成时加上</span>
-        </div>
+        <h3 id="scene-card" className="text-block font-semibold">
+          摆放卡
+        </h3>
         <div className="rounded-xl bg-white px-5 py-2">
           {SCENE_KEYS.map((k) => (
             <StyleRow key={k} k={k} locked={locked} />

@@ -246,14 +246,14 @@ function Candidate({ result, ratio, approval, comparing: inCompare, onCompare }:
           {ok && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void download()}>
               <Icon name="download" />
-              导出这张
+              导出
             </button>
           )}
           <button
             type="button"
             className="btn btn-quiet btn-sm"
             disabled={locked || !approval}
-            title={locked ? '正在生成，等这一轮结束再改' : '恢复这一张当时的方案，改好后重新批准；原结果会保留'}
+            title={locked ? '正在生成，等这一轮结束再改' : undefined}
             onClick={async () => {
               await revise();
               setViewing('placement');
@@ -484,7 +484,8 @@ export function ResultStep() {
       <StepHead step="result" />
       {ctx.results.length > 0 && (
         <p className="-mt-6 text-aux text-muted">
-          两项都满意才算完成、才能导出。验收只代表你满意，不代表和实物完全一致，也不代表符合平台规则。
+          {/* 验收只代表用户满意（AC-09.6） */}
+          两项都满意才能导出。验收只代表你满意，不保证和实物一致、符合平台规则。
           {compare.length === 1 && ' 再选一张就能对比。'}
         </p>
       )}
@@ -493,7 +494,6 @@ export function ResultStep() {
         <div className="flex min-h-[40vh] flex-col items-center justify-center gap-1.5 text-center text-muted">
           <Icon name="image" className="mb-1.5 size-7 text-faint [stroke-width:1.2]" />
           <strong className="text-block font-medium text-ink-2">还没有生成结果</strong>
-          <span className="text-aux">摆放方案批准后会在这里出现两张候选</span>
         </div>
       ) : (
         rounds.map((r) => {

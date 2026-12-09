@@ -62,9 +62,7 @@ export function WorksPage() {
               新建作品
             </Link>
           }
-        >
-          在首页上传一件作品的照片、说一句话就能开始。
-        </EmptyState>
+        />
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-4 gap-y-7">
           {lib.works.map((c) => (

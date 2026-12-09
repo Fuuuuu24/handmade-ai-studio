@@ -288,13 +288,12 @@ function ChatSession({ initialMessages, registerSend, onBusyChange, onShowStep, 
 
   return (
     <section aria-label="和小间对话" className="flex min-h-0 flex-col shadow-[1px_0_0_var(--color-line)]">
-      <div className="flex items-center gap-2 px-5 pb-1.5 pt-3.5">
+      <div className="px-5 pb-1.5 pt-3.5">
         <strong className="text-body">小间</strong>
-        <span className="text-label text-muted">AI 助手</span>
       </div>
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5 pt-3.5 [scrollbar-width:thin]">
         {!messages.length && (
-          <p className="mt-6 text-aux text-muted">和小间说说你的作品，或者先上传一张作品的整体照片。小间会带你一步步做完商品主图。</p>
+          <p className="mt-6 text-aux text-muted">说说你的作品，或者先传一张照片。</p>
         )}
         {messages.map((m, i) => (
           <MessageView key={m.id} message={m} latest={i === messages.length - 1} />

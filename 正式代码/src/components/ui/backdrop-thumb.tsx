@@ -16,7 +16,7 @@ export function BackdropThumb({ backdrop, full = false, className = '' }: { back
     const [a, b, c] = backdrop.colors ?? NEUTRAL;
     return (
       <div className={box} style={{ background: `linear-gradient(135deg, ${a}, ${b} 60%, ${c})` }} role="img" aria-label={`背景图「${backdrop.name}」（示意色块）`}>
-        <span className="absolute bottom-2 left-2 rounded-md bg-white/85 px-1.5 text-label text-muted">示意，待替换</span>
+        <span className="absolute bottom-2 left-2 rounded-md bg-white/85 px-1.5 text-label text-muted">示意</span>
       </div>
     );
   }
