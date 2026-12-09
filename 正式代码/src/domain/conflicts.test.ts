@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { backdropConflicts, sceneConflicts } from './conflicts';
 
 const bd = (p: Partial<Record<string, string>>) => ({ tone: '', background: '', light: '', lightDir: '', props: '', bannedBackdrop: '', ...p });
-const sc = (p: Partial<Record<string, string>>) => ({ placement: '', composition: '', fillLight: '', bannedScene: '', ...p });
+const sc = (p: Partial<Record<string, string>>) => ({ framing: '', placement: '', composition: '', focus: '', fillLight: '', bannedScene: '', ...p });
 
 describe('风格冲突（AC-05.3），背景和摆放分开查', () => {
   it('装饰道具和背景禁止项写了同一样东西', () => {

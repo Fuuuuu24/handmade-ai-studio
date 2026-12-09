@@ -232,7 +232,7 @@ describe('数据库第 2 版（技术写法 13.6）', () => {
     expect(dbNotice()).toBeNull();
     const d = new YijianDB(newId('fresh'));
     await d.works.count();
-    expect(d.verno).toBe(3);
+    expect(d.verno).toBe(4);
     expect(dbNotice()).toBeNull();
     d.close();
   });
@@ -263,6 +263,29 @@ describe('数据库第 3 版（技术写法 15.5）', () => {
     expect(got?.style.fillLight).toEqual({ value: '', source: 'user' });
     expect((await next.backdrops.get(b.id))?.params).toEqual({ ...params, lightDir: '' });
     expect(dbNotice()).toBeNull();
+    next.close();
+  });
+});
+
+describe('数据库第 4 版（技术写法 15.6）', () => {
+  it('从第 3 版升级：旧作品补上景别、特写部位（空的景别就是全景），数据保留', async () => {
+    const name = newId('upgrade4');
+    const old = new Dexie(name);
+    old.version(1).stores({ works: 'id, updatedAt', assets: 'id, workId', scenes: 'id, updatedAt', shopStyle: 'id', events: 'id, at, workId' });
+    old.version(2).stores({ blobs: 'id', messages: 'id, workId, [workId+seq]', tasks: 'id, workId, status', results: 'id, workId, createdAt', approvals: 'id, workId', backdrops: 'id, workId, savedAt', scenes: null, shopStyle: null });
+    old.version(3).stores({});
+    const w = fresh();
+    const style: Record<string, unknown> = { ...w.style, placement: { value: '平铺', source: 'user' } };
+    delete style.framing;
+    delete style.focus;
+    await old.table('works').put({ ...w, style });
+    old.close();
+
+    const next = useTestDb(name);
+    const got = await getWork(w.id);
+    expect(got?.style.placement).toEqual({ value: '平铺', source: 'user' });
+    expect(got?.style.framing).toEqual({ value: '', source: 'user' });
+    expect(got?.style.focus).toEqual({ value: '', source: 'user' });
     next.close();
   });
 });

@@ -25,7 +25,7 @@ async function backdropThumb(ref: BackdropRef): Promise<Blob> {
 }
 
 // 小间能看到的图（技术写法 13.9）：三视图（还没生成的角度用原图）、选定的背景图，剩下的位置给细节照和未分类的照片
-// （AC-02.3a：细节照只给小间看，不进合成）。first 是要排在最前面的图，比如生成通知里这次的结果；
+// （细节照只在特写时进合成，技术写法 15.6）。first 是要排在最前面的图，比如生成通知里这次的结果；
 // 已经排在最前面的那几张不再加第二遍，免得挤掉背景图和细节照（评审第 3 条）
 export function chatPhotos(ctx: WorkContext, first: readonly ChatPhoto[] = []): ChatPhoto[] {
   const list: ChatPhoto[] = [];

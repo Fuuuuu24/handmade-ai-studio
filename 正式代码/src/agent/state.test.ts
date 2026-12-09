@@ -65,6 +65,23 @@ describe('stateSummary（技术写法 13.12）', () => {
     expect(summarize(setStyle(work, 'fillLight', '正面柔和补光', 'user'), assets)).toContain('- 商品补光：正面柔和补光（用户在画布上改的）');
   });
 
+  it('特写（技术写法 15.6）：写明用哪张细节照、参考图怎么排；没有细节照时提醒；全景时不列特写部位', () => {
+    const { work, assets } = readyWork();
+    expect(summarize(work, assets)).toContain('- 景别：未定（选填，不写就是全景）');
+    expect(summarize(work, assets)).not.toContain('特写部位');
+    const c = setStyle(setStyle(work, 'framing', '特写', 'user'), 'focus', '扣头', 'user');
+    const none = summarize(c, assets);
+    expect(none).toContain('- 景别：特写（用户在画布上改的）');
+    expect(none).toContain('- 特写部位：扣头（用户在画布上改的）');
+    expect(none).toContain('特写用的细节照：还没有');
+    expect(none).toContain('合成参考图：第 1 张是选定的背景图，第 2—4 张是正面、侧面、背面三视图');
+    expect(none).toContain('批准前提醒（不挡批准）：特写还没有细节照');
+    const d = upload(work.id, 'detail');
+    const text = summarize(c, [...assets, d]);
+    expect(text).toContain(`特写用的细节照：${d.id}（没选，默认最近传的一张）`);
+    expect(text).toContain('合成参考图（特写）：第 1 张是选定的背景图，第 2 张是特写用的细节照，第 3—4 张是正面、侧面三视图');
+  });
+
   it('用模板：写明选定的内置模板、无参数，以及模板库里可选的背景图和编号', () => {
     const { work, assets } = readyWork();
     const text = summarize(work, assets);

@@ -337,7 +337,7 @@ export function ProductStep() {
           <h3 id="extra-photos" className="text-block font-semibold">
             细节照和未分类
           </h3>
-          <span className="text-aux text-muted">只给小间参考，不进合成</span>
+          <span className="text-aux text-muted">细节照在特写时用，其余只给小间参考</span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,148px))] gap-4">
           {extra.map((a) => (

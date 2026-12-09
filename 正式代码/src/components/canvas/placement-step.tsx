@@ -1,12 +1,15 @@
 'use client';
 
+import { Fragment } from 'react';
 import { RATIOS, RATIO_NOTES, type Ratio } from '@/config/ratios';
-import { SCENE_KEYS } from '@/config/style';
+import { useBlobUrl } from '@/client/hooks';
 import { editWork } from '@/client/work-store';
 import { sceneApprovalStatus } from '@/domain/approval';
 import { sceneConflicts } from '@/domain/conflicts';
 import { sceneStyleOf } from '@/domain/snapshot';
-import { cancelRevision, setRatio } from '@/domain/work';
+import { closeupDetail, detailPhotos, shownSceneKeys } from '@/domain/closeup';
+import type { Asset } from '@/domain/types';
+import { cancelRevision, setDetailId, setRatio } from '@/domain/work';
 import { PlanSummary } from '@/components/plan/plan-summary';
 import { PromptSection } from '@/components/plan/prompt-section';
 import { StyleRow } from '@/components/plan/style-row';
@@ -29,6 +32,52 @@ function RevisionNote() {
       <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => editWork(workId, (c) => cancelRevision(c.work))}>
         取消修改
       </button>
+    </div>
+  );
+}
+
+// 特写用哪张细节照（技术写法 15.6）：点一张就用它，没选时用最近传的一张；没有细节照不挡批准，「还缺」下面会提醒
+function DetailThumb({ asset, n, on, locked }: { asset: Asset; n: number; on: boolean; locked: boolean }) {
+  const { workId } = useWorkspace();
+  const url = useBlobUrl(asset.thumbId);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`细节照 ${n + 1}`}
+      disabled={locked}
+      className={`grid size-11 place-items-center overflow-hidden rounded-md bg-white ${on ? 'shadow-[0_0_0_1.5px_var(--color-ink)]' : 'shadow-[0_0_0_1px_var(--color-line)] hover:shadow-[0_0_0_1px_var(--color-line-hover)]'}`}
+      onClick={() => editWork(workId, (c) => setDetailId(c.work, asset.id))}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- 本地数据库里的照片 */}
+      {url && <img src={url} alt="" className="size-full object-cover" />}
+    </button>
+  );
+}
+
+function DetailPicker({ locked }: { locked: boolean }) {
+  const { ctx, workId, setViewing } = useWorkspace();
+  const photos = detailPhotos(ctx.assets, workId);
+  const chosen = closeupDetail(ctx.work, ctx.assets);
+  return (
+    <div className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-line py-2.5 last:border-b-0">
+      <span id="detail-photo-label" className="pt-1 text-aux text-muted">
+        细节照
+      </span>
+      {photos.length ? (
+        <div role="group" aria-labelledby="detail-photo-label" className="flex flex-wrap gap-2">
+          {photos.map((a, n) => (
+            <DetailThumb key={a.id} asset={a} n={n} on={chosen?.id === a.id} locked={locked} />
+          ))}
+        </div>
+      ) : (
+        <p className="pt-1 text-aux text-muted">
+          还没有{' '}
+          <button type="button" className="text-ink-2 underline decoration-line-hover underline-offset-2 hover:text-ink" onClick={() => setViewing('product')}>
+            去商品补一张
+          </button>
+        </p>
+      )}
     </div>
   );
 }
@@ -56,8 +105,11 @@ export function PlacementStep() {
           摆放卡
         </h3>
         <div className="rounded-xl bg-white px-5 py-2">
-          {SCENE_KEYS.map((k) => (
-            <StyleRow key={k} k={k} locked={locked} />
+          {shownSceneKeys(work.style.framing.value).map((k) => (
+            <Fragment key={k}>
+              <StyleRow k={k} locked={locked} />
+              {k === 'focus' && <DetailPicker locked={locked} />}
+            </Fragment>
           ))}
         </div>
         {conflicts.length > 0 && (

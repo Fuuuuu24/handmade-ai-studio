@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import { BACKDROP_KEYS, STYLE_KEYS } from '@/config/style';
 import type { Approval, Asset, Backdrop, BlobRecord, Result, StoredMessage, Task, TrialEvent, Work } from '@/domain/types';
 
@@ -47,6 +47,15 @@ export function dismissCleared() {
 
 const V1_TABLES = ['works', 'assets', 'blobs', 'messages', 'tasks', 'results', 'approvals', 'events'] as const;
 
+// 风格加了新的项时，旧作品补上空值（第 3、4 版升级共用；已有的项不动）
+const fillStyle = (tx: Transaction) =>
+  tx
+    .table('works')
+    .toCollection()
+    .modify((w: Work) => {
+      for (const k of STYLE_KEYS) w.style[k] ??= { value: '', source: 'user' };
+    });
+
 export class YijianDB extends Dexie {
   works!: EntityTable<Work, 'id'>;
   assets!: EntityTable<Asset, 'id'>;
@@ -72,7 +81,7 @@ export class YijianDB extends Dexie {
       shopStyle: 'id',
       events: 'id, at, workId',
     });
-    // 以后改表结构时新增 this.version(4)；要保留数据就在 upgrade 里迁移。
+    // 以后改表结构时新增 this.version(5)；要保留数据就在 upgrade 里迁移。
     // savedAt 为空（没沉淀）的背景图不进这个索引，查模板库时只会取到沉淀过的（IndexedDB 不给布尔值建索引）
     this.version(2)
       .stores({ backdrops: 'id, workId, savedAt', scenes: null, shopStyle: null })
@@ -91,12 +100,7 @@ export class YijianDB extends Dexie {
     this.version(3)
       .stores({})
       .upgrade(async (tx) => {
-        await tx
-          .table('works')
-          .toCollection()
-          .modify((w: Work) => {
-            for (const k of STYLE_KEYS) w.style[k] ??= { value: '', source: 'user' };
-          });
+        await fillStyle(tx);
         await tx
           .table('backdrops')
           .toCollection()
@@ -104,6 +108,8 @@ export class YijianDB extends Dexie {
             for (const k of BACKDROP_KEYS) b.params[k] ??= '';
           });
       });
+    // 第 4 版（2026-12-09，技术写法 15.6 第一段）：摆放加了景别和特写部位，旧作品补上空值（空的景别就是全景），数据保留
+    this.version(4).stores({}).upgrade(fillStyle);
     // 别的标签页开着旧版、挡住了升级：请用户关掉其他页面（Dexie 只会在控制台警告）
     this.on('blocked', () => setNotice('blocked'));
     // 别的页面要升级这个数据库：Dexie 默认会关掉这里的连接；这个页面再读写会失败，提示刷新

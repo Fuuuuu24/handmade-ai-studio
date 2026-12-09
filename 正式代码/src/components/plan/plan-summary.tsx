@@ -2,10 +2,11 @@
 
 import { imageModel } from '@/config/models';
 import { STEP_NAMES } from '@/config/steps';
-import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_SHORT, toneColors } from '@/config/style';
+import { BACKDROP_KEYS, STYLE_EMPTY, STYLE_SHORT, toneColors } from '@/config/style';
 import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
 import { useBlobUrl } from '@/client/hooks';
-import { approvalReminders, backdropApprovalBlockers, sceneApprovalBlockers } from '@/domain/approval';
+import { approvalReminders, backdropApprovalBlockers, sceneApprovalBlockers, sceneReminders } from '@/domain/approval';
+import { closeupDetail, shownSceneKeys } from '@/domain/closeup';
 import { currentView } from '@/domain/assets';
 import type { PromptKind } from '@/domain/types';
 import { BackdropThumb } from '@/components/ui/backdrop-thumb';
@@ -78,6 +79,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
   const { ctx } = useWorkspace();
   const { work } = ctx;
   const keep = work.info.keep.value;
+  const detail = closeupDetail(work, ctx.assets);
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2 text-aux text-ink-2">
@@ -89,15 +91,19 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
       </div>
       <div className="flex items-end gap-2.5">
         <div className="w-11 shrink-0">{ctx.backdrop ? <BackdropThumb backdrop={ctx.backdrop} /> : <span className="block aspect-[3/4] rounded-lg bg-soft" />}</div>
-        {VIEW_ANGLES.map((a) => {
+        {/* 特写有细节照时：背景＋细节照＋正面、侧面三视图（技术写法 15.6） */}
+        {detail && <ViewMini id={detail.thumbId} label="特写用的细节照" />}
+        {(detail ? VIEW_ANGLES.slice(0, 2) : VIEW_ANGLES).map((a) => {
           const v = currentView(ctx.assets, work.id, a);
           return <ViewMini key={a} id={v?.confirmed ? v.thumbId : undefined} label={`${VIEW_NAMES[a]}三视图`} />;
         })}
-        <span className="min-w-0 truncate pb-0.5 text-aux text-muted">{ctx.backdrop ? `背景「${ctx.backdrop.name}」＋三视图` : '还没选背景图'}</span>
+        <span className="min-w-0 truncate pb-0.5 text-aux text-muted">
+          {ctx.backdrop ? `背景「${ctx.backdrop.name}」＋${detail ? '细节照＋正面、侧面三视图' : '三视图'}` : '还没选背景图'}
+        </span>
       </div>
       <dl className="flex flex-col">
         {styleRows &&
-          SCENE_KEYS.filter((k) => !compact || work.style[k].value || k !== 'bannedScene').map((k) => {
+          shownSceneKeys(work.style.framing.value).filter((k) => !compact || work.style[k].value || k !== 'bannedScene').map((k) => {
             const v = work.style[k];
             return (
               <Row key={k} label={STYLE_SHORT[k]} muted={!v.value}>
@@ -116,7 +122,7 @@ export function PlanSummary({ compact = false, styleRows = true }: { compact?: b
 export function BlockerList({ kind }: { kind: PromptKind }) {
   const { ctx, setViewing, viewing } = useWorkspace();
   const blockers = kind === 'backdrop' ? backdropApprovalBlockers(ctx) : sceneApprovalBlockers(ctx);
-  const reminders = approvalReminders(ctx.work);
+  const reminders = kind === 'scene' ? sceneReminders(ctx) : approvalReminders(ctx.work);
   if (!blockers.length && !reminders.length) return null;
   const rows = [...blockers.map((b) => ({ ...b, lead: '还缺', tone: 'text-warn' })), ...reminders.map((b) => ({ ...b, lead: '提醒', tone: 'text-ink-2' }))];
   return (

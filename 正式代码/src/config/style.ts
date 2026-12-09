@@ -1,8 +1,9 @@
 // 风格卡维度（PRD FR-05，v0.6 拆成背景、摆放两张卡）。选项只是常用说法，小间和用户都可以写选项以外的描述。
 // 归背景的各项写进背景提示词，背景图选定后以背景图记录的参数为准、只读；归摆放的各项每件作品自己定。「表达」已删除。
-// 2026-12-09（技术写法 15.5）：光的软硬冷暖（光线）和方向（光位）分开，光位选填；摆放加选填的商品补光，只照亮饰品、不改背景的光
+// 2026-12-09（技术写法 15.5）：光的软硬冷暖（光线）和方向（光位）分开，光位选填；摆放加选填的商品补光，只照亮饰品、不改背景的光。
+// 2026-12-09（技术写法 15.6 第一段）：摆放加景别（默认全景）和特写部位（只在特写时用）
 export const BACKDROP_KEYS = ['tone', 'background', 'light', 'lightDir', 'props', 'bannedBackdrop'] as const;
-export const SCENE_KEYS = ['placement', 'composition', 'fillLight', 'bannedScene'] as const;
+export const SCENE_KEYS = ['framing', 'placement', 'composition', 'focus', 'fillLight', 'bannedScene'] as const;
 export const STYLE_KEYS = [...BACKDROP_KEYS, ...SCENE_KEYS] as const;
 
 export type BackdropKey = (typeof BACKDROP_KEYS)[number];
@@ -17,8 +18,10 @@ export const STYLE_LABELS: Record<StyleKey, string> = {
   lightDir: '光位',
   props: '装饰道具',
   bannedBackdrop: '背景禁止项',
+  framing: '景别',
   placement: '摆放',
   composition: '构图',
+  focus: '特写部位',
   fillLight: '商品补光',
   bannedScene: '合成禁止项',
 };
@@ -42,7 +45,11 @@ export const SCENE_REQUIRED = ['placement', 'composition'] as const satisfies re
 export const NO_PROPS = '不放道具';
 
 // 选填项没填时显示的说法（方案卡、选定背景后的只读行、给小间的作品状态）
-export const STYLE_EMPTY: Partial<Record<StyleKey, string>> = { props: NO_PROPS, lightDir: '不指定', fillLight: '不补光' };
+export const STYLE_EMPTY: Partial<Record<StyleKey, string>> = { props: NO_PROPS, lightDir: '不指定', framing: '全景', fillLight: '不补光' };
+
+// 景别里有这两个字（点的选项或自己写的）就按特写处理：要写特写部位，参考图换上细节照（技术写法 15.6）。
+// 「中景」「近景」这类说法按普通镜头处理
+export const CLOSEUP_WORD = '特写';
 
 // 小间标「你说的」时附的原话片段，去掉空格和标点后至少几个字才核对（BC-013），太短的片段到处都能对上
 export const SAID_QUOTE_MIN = 2;
@@ -61,8 +68,10 @@ export const STYLE_OPTIONS: Partial<Record<StyleKey, readonly string[]>> = {
   background: ['手工纸', '亚麻布', '原木', '石材', '纯色背景'],
   light: ['柔和自然光', '窗边侧光', '暖调午后光', '清冷晨光', '明暗对比光'],
   lightDir: ['左侧光', '右侧光', '正面光'],
+  framing: ['全景', CLOSEUP_WORD],
   placement: ['平铺', '悬挂', '支架', '首饰托盘'],
   composition: ['主体居中，留白多', '主体偏一侧，留出呼吸感', '主体放大，突出细节'],
+  focus: ['扣头', '耳钩', '吊坠', '镶嵌处', '表面纹理'],
   fillLight: ['正面柔和补光'],
 };
 

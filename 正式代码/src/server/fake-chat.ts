@@ -100,6 +100,17 @@ export const FAKE_SCRIPT: Record<string, { tool: string; input: Record<string, u
   后续: { tool: 'note_followup', input: { text: '真人佩戴图' } },
   换模型: { tool: 'set_image_model', input: { model: 'gpt-image-2' } },
   比例: { tool: 'set_ratio', input: { ratio: '3:4' } },
+  // 细节特写（技术写法 15.6）：景别设成特写、写特写部位；选细节照用作品状态里的第一张细节照
+  特写: {
+    tool: 'set_style',
+    input: {
+      items: [
+        { field: 'framing', value: '特写', basis: 'recommend', reason: '测试' },
+        { field: 'focus', value: '扣头', basis: 'recommend', reason: '测试' },
+      ],
+    },
+  },
+  选细节照: { tool: 'pick_detail_photo', input: { assetId: '$detail' } },
   /* 小间的操作权限（技术写法 14）。用户回「同意」（卡片上的按钮也是发这两个字）时照抄原话代点，见 fakeTurn */
   问三视图: {
     tool: 'ask_confirm',
@@ -127,6 +138,7 @@ const PLACEHOLDERS: Record<string, RegExp> = {
   // 模板库列表（agent/state.ts 的 libraryLine）：别的作品沉淀的写「用户沉淀的」，这件作品自己沉淀的写「这件作品第 N 轮背景 M」
   $saved: /[：；](\S+) [^（；：]+（(?:用户沉淀的|这件作品第)/,
   $unsorted: /\d+\. (\S+)（未分类）/,
+  $detail: /\d+\. (\S+)（细节）/,
 };
 function fill(input: Record<string, unknown>, system: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === 'string' && PLACEHOLDERS[v] ? (system.match(PLACEHOLDERS[v])?.[1] ?? v) : v]));

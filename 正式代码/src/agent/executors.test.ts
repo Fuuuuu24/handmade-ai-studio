@@ -127,9 +127,23 @@ describe('小间的工具：硬规则', () => {
     expect(saved?.style.placement.source).toBe('recommend');
   });
 
+  it('pick_detail_photo（技术写法 15.6）：只能选这件作品在用的细节照，直接生效；不是特写时也记下，改成特写才用', async () => {
+    const w = await seed();
+    expect((await executeTool(w.id, 'pick_detail_photo', { assetId: 'asset_nope' }, deps)).message).toBe('这件作品还没有细节照，请用户在「商品」里补一张这个部位的细节照');
+    const a = await addUpload(w.id, 'detail', img());
+    const b = await addUpload(w.id, 'detail', img());
+    const front = (await listAssets(w.id)).find((x) => x.kind === 'front' && x.origin === 'upload')!;
+    expect((await executeTool(w.id, 'pick_detail_photo', { assetId: front.id }, deps)).ok).toBe(false);
+    expect((await executeTool(w.id, 'pick_detail_photo', { assetId: a.id }, deps)).message).toBe('记下了这张细节照；景别改成特写时才会用到');
+    expect((await getWork(w.id))?.detailId).toBe(a.id);
+    await executeTool(w.id, 'set_style', { items: [{ field: 'framing', value: '特写', basis: 'recommend', reason: '看扣头' }, { field: 'focus', value: '扣头', basis: 'recommend', reason: '看扣头' }] }, deps);
+    expect(await executeTool(w.id, 'pick_detail_photo', { assetId: b.id }, deps)).toMatchObject({ ok: true, message: '特写改用这张细节照；合成提示词要按新的参考图核对' });
+    expect((await executeTool(w.id, 'pick_detail_photo', { assetId: b.id }, deps)).message).toBe('特写本来就用这张细节照');
+  });
+
   it('小间没有能发起生成的工具：批准和生成是同一下，只由用户滑动（PRD 4.2 第 1 条，技术写法 14.6）', async () => {
     const names = Object.keys(agentTools);
-    expect(names).toHaveLength(27);
+    expect(names).toHaveLength(28);
     expect(names.filter((n) => /start|generat|approve/.test(n))).toEqual([]);
     const w = await seed();
     await executeTool(w.id, 'draft_prompt', { prompt: PROMPT }, deps);

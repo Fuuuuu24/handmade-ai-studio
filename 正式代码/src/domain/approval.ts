@@ -4,6 +4,7 @@ import { BACKDROP_REQUIRED, SCENE_REQUIRED, STYLE_LABELS } from '@/config/style'
 import { VIEW_ANGLES } from '@/config/views';
 import { angleNames, missingAngles, viewsDone } from './assets';
 import { backdropDone } from './backdrops';
+import { closeupDetail, isCloseup } from './closeup';
 import { backdropConflicts, sceneConflicts } from './conflicts';
 import { busyOf, crossBusy } from './generation';
 import { BACKDROP_INFO, infoLabels, infoMissing, pendingCore } from './info';
@@ -103,6 +104,8 @@ export function sceneApprovalBlockers(s: WorkState, current: SceneBasis = sceneB
   const style = sceneStyleOf(work);
   const lack = SCENE_REQUIRED.filter((k) => !style[k]);
   if (lack.length) out.push({ step: 'placement', text: `摆放还缺：${lack.map((k) => STYLE_LABELS[k]).join('、')}` });
+  // 特写要写清楚拍哪里（技术写法 15.6）
+  if (isCloseup(work) && !style.focus) out.push({ step: 'placement', text: '景别是特写，还没写特写部位' });
   for (const c of sceneConflicts(style)) out.push({ step: 'placement', text: c });
   // 以后换参考图上限更小的模型时挡批准（技术写法 13.5）；现在 4 个候选模型上限都是 4
   const maxRefs = maxRefsOf(work.imageModel);
@@ -142,6 +145,16 @@ export function scenePromptWriteBlocker(s: WorkState): Blocker | null {
 export function approvalReminders(work: Work): Blocker[] {
   const pending = promptWriteBlocker(work);
   return pending ? [{ ...pending, text: `${pending.text}；没接受的不会用于生成` }] : [];
+}
+
+// 合成批准前的提醒：上面那条，加上特写还没有细节照（技术写法 15.6，发起人定只提醒、不挡批准）：
+// 没有细节照时参考图和全景一样，模型只能把三视图放大了去想，扣头这类小结构容易编出来
+export function sceneReminders(s: Pick<WorkState, 'work' | 'assets'>): Blocker[] {
+  const out = approvalReminders(s.work);
+  if (isCloseup(s.work) && !closeupDetail(s.work, s.assets)) {
+    out.push({ step: 'product', text: '特写还没有细节照，可能会编出细节；建议补一张这个部位的细节照' });
+  }
+  return out;
 }
 
 export type ApprovalStatus = { kind: 'none' } | { kind: 'valid' } | { kind: 'stale'; changed: string[] };

@@ -286,6 +286,7 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
     ratio: w.ratio,
     imageModel: w.imageModel,
     prompt: w.prompt,
+    detailId: w.detailId ?? null,
   };
   const id = snap.backdropId;
   const picked = id
@@ -296,6 +297,8 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
     ratio: snap.ratio,
     imageModel: snap.imageModel,
     prompt,
+    // 那一版是特写时用的哪张细节照（技术写法 15.6）；不是特写的旧版本不动现在的选择
+    ...(snap.detailId ? { detailId: snap.detailId } : {}),
     revision: { fromResultId: result.id, reasons: [...result.issues], prev },
   });
 }
@@ -306,6 +309,9 @@ export function cancelRevision(w: Work): Work {
   const { scene, ...rest } = r.prev;
   return touch(w, { ...rest, style: { ...w.style, ...scene }, revision: undefined });
 }
+
+// 特写用哪张细节照（技术写法 15.6）：用户在摆放卡里点，或小间直接选（设置，14.2 的 A 类）。是不是在用的细节照由调用方查
+export const setDetailId = (w: Work, id: Id) => (w.detailId === id ? w : touch(w, { detailId: id }));
 
 /* ---------- 批准与生成 ---------- */
 

@@ -679,4 +679,50 @@ test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 �
     await expect(fill.getByRole('button', { name: '正面柔和补光' })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await storedWork(page)).style.fillLight.value).toBe('正面柔和补光');
   });
+
+  test('细节特写（③第一段，技术写法 15.6）：景别选特写才出现特写部位和细节照；自己写的景别也认；没写部位挡批准，没细节照只提醒；补了细节照自动用上', async ({ page }, info) => {
+    await startHome(page);
+    await step(page, '摆放').click();
+    const framing = canvas(page).getByRole('group', { name: '景别' });
+    await expect(framing.getByRole('button')).toHaveText(['全景', '特写']);
+    await expect(canvas(page).getByRole('group', { name: '特写部位' })).toHaveCount(0);
+
+    await framing.getByRole('button', { name: '特写' }).click();
+    const focus = canvas(page).getByRole('group', { name: '特写部位' });
+    await expect(focus).toBeVisible();
+    await expect(canvas(page).getByRole('button', { name: '去商品补一张' })).toBeVisible();
+    const card = canvas(page).getByRole('region', { name: '合成提示词' });
+    await expect(card.getByText('还缺：景别是特写，还没写特写部位')).toBeVisible();
+    await expect(card.getByText(/提醒：特写还没有细节照/)).toBeVisible();
+    await focus.getByRole('button', { name: '扣头' }).click();
+    await expect(card.getByText('还缺：景别是特写，还没写特写部位')).toHaveCount(0);
+
+    // 景别自己写：「中景」不算特写，特写部位收起来；写「半身特写」又算，之前写的部位还在
+    const own = canvas(page).getByRole('textbox', { name: '景别' });
+    await own.fill('中景，从侧上方看');
+    await own.press('Enter');
+    await expect.poll(async () => (await storedWork(page)).style.framing.value).toBe('中景，从侧上方看');
+    await expect(focus).toHaveCount(0);
+    await own.fill('半身特写');
+    await own.press('Enter');
+    await expect(focus.getByRole('button', { name: '扣头' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 补一张细节照：自动用上，提醒消失
+    await canvas(page).getByRole('button', { name: '去商品补一张' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await canvas(page).getByRole('button', { name: '加细节照' }).click();
+    await (await chooser).setFiles({ name: 'detail.jpg', mimeType: 'image/jpeg', buffer: await testPhoto(page) });
+    await step(page, '摆放').click();
+    const detail = canvas(page).getByRole('group', { name: '细节照' });
+    await expect(detail.getByRole('button', { name: '细节照 1' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.getByText(/提醒：特写还没有细节照/)).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 1500 });
+    await canvas(page).screenshot({ path: info.outputPath('closeup-placement.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 小间也能设特写、选细节照（设置，直接生效）
+    await say(page, '【测试：选细节照】');
+    await expect.poll(async () => ((await storedWork(page)) as unknown as { detailId?: string }).detailId ?? '').toMatch(/^asset_/);
+  });
 });
+

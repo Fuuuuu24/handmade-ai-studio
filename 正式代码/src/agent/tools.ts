@@ -8,7 +8,7 @@ import { STYLE_KEYS } from '@/config/style';
 import { VIEW_ANGLES } from '@/config/views';
 import { ISSUES } from '@/config/verdict';
 
-/* 小间的工具（27 个，技术写法 13.7、14.8）：只有参数格式，没有执行代码。服务端把它们交给模型，模型决定调用哪个；
+/* 小间的工具（28 个，技术写法 13.7、14.8、15.6）：只有参数格式，没有执行代码。服务端把它们交给模型，模型决定调用哪个；
    执行在浏览器里（agent/executors.ts），硬规则也在那里检查。四类做法（技术写法 14.2）：
    草稿、设置和画布切换，小间直接做；要用户确认的事先问（ask_confirm），用户回复同意后代点（confirm_for_user）；
    删除、停用、替换弹确认框，由用户点「确认」（request_delete、set_photo_kind）；生成只放卡片，由用户点
@@ -117,7 +117,7 @@ export const agentTools = {
   set_style: tool({
     outputSchema: toolOutput,
     description:
-      '修改风格卡的一项或多项。背景各项：tone 色调、background 背景、light 光线（软硬冷暖）、lightDir 光位（主光从哪一侧来：左侧光、右侧光、正面光，选填）、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放各项：placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、fillLight 商品补光（只照亮饰品、让暗部细节看得清，比如正面柔和补光，选填）、bannedScene 合成禁止项。背景图选定后背景各项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
+      '修改风格卡的一项或多项。背景各项：tone 色调、background 背景、light 光线（软硬冷暖）、lightDir 光位（主光从哪一侧来：左侧光、右侧光、正面光，选填）、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放各项：framing 景别（全景、特写，也可以写选项以外的说法，比如「中景，从侧上方看」；写了「特写」两个字才按特写处理）、placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、focus 特写部位（景别是特写时必填，比如「扣头」「耳钩和蝴蝶结的连接处」）、fillLight 商品补光（只照亮饰品、让暗部细节看得清，比如正面柔和补光，选填）、bannedScene 合成禁止项。每一项都可以写选项以外的说法，用户自己描述的照抄。背景图选定后背景各项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
     inputSchema: z.object({
       items: z
         .array(
@@ -166,6 +166,12 @@ export const agentTools = {
     outputSchema: toolOutput,
     description: '设置合成主图的比例（只有合成比例可选，三视图和背景图的比例由系统固定）。已经批准的合成方案会因此失效。',
     inputSchema: z.object({ ratio: z.enum(RATIOS) }),
+  }),
+  pick_detail_photo: tool({
+    outputSchema: toolOutput,
+    description:
+      '景别是特写时，选用哪张细节照当参考（照片编号见作品状态，只能选这件作品在用的细节照）；没选时用最近传的一张。直接生效，已经批准的合成方案会因此失效，合成提示词也要按新的参考图核对。',
+    inputSchema: z.object({ assetId: z.string().min(1) }),
   }),
   draft_prompt: tool({
     outputSchema: toolOutput,

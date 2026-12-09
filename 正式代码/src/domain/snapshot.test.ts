@@ -17,7 +17,7 @@ describe('合成依据（技术写法 13.5）', () => {
     expect(b.info.material).toEqual({ value: '黄铜镀金', unknown: false });
     expect(b.summary).toBeNull();
     expect(b).not.toHaveProperty('info.price');
-    expect(b.style).toEqual({ placement: '平铺', composition: '主体居中，留白多', fillLight: '', bannedScene: '' });
+    expect(b.style).toEqual({ framing: '', placement: '平铺', composition: '主体居中，留白多', focus: '', fillLight: '', bannedScene: '' });
     expect(b.backdropId).toBe(BUILTIN);
   });
 

@@ -3,6 +3,7 @@ import { INFO_CORE, INFO_FIELDS, INFO_KEYS, type InfoKey } from '@/config/info';
 import { imageModel } from '@/config/models';
 import { FLOW_NAMES, FLOW_STEPS, STEP_NAMES, type Flow, type StepId } from '@/config/steps';
 import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_LABELS } from '@/config/style';
+import { closeupDetail, isCloseup, shownSceneKeys } from './closeup';
 import { VIEW_ANGLES, VIEW_NAMES } from '@/config/views';
 import { approvedPhase, backdropApprovalStatus, backdropPromptStatus, sceneApprovalStatus, scenePromptStatus, type ApprovalStatus, type PromptStatus } from './approval';
 import { activeUploads, angleNames, angleState, missingAngles } from './assets';
@@ -151,7 +152,8 @@ export function pageText(s: WorkState, step: HandoffStep): string {
       lines.push(`- 背景风格：${BACKDROP_KEYS.map((k) => `${STYLE_LABELS[k]}「${work.style[k].value || (STYLE_EMPTY[k] ?? '未定')}」`).join('、')}`);
     }
   } else {
-    for (const k of SCENE_KEYS) lines.push(`- ${STYLE_LABELS[k]}：${work.style[k].value || (STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定'))}`);
+    for (const k of shownSceneKeys(work.style.framing.value)) lines.push(`- ${STYLE_LABELS[k]}：${work.style[k].value || (STYLE_EMPTY[k] ?? (k === 'bannedScene' ? '没写' : '未定'))}`);
+    if (isCloseup(work)) lines.push(`- 特写用的细节照：${closeupDetail(work, s.assets) ? '有（参考图是背景图＋细节照＋正面、侧面三视图）' : '还没有（参考图只有背景图和三视图）'}`);
     lines.push(`- 合成比例：${work.ratio}；生图模型：${imageModel(work.imageModel)?.label ?? work.imageModel}`);
     lines.push(`- 合成提示词：${PROMPT_TEXT[scenePromptStatus(work, sceneBasisOf(work, s.assets)).kind]}`);
     const st = sceneApprovalStatus(s);

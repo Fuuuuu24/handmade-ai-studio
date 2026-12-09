@@ -16,6 +16,7 @@ const TOOL_DOING: Record<ToolName, string> = {
   rename_backdrop: '给背景图改名',
   draft_backdrop_prompt: '写背景提示词',
   set_ratio: '设置比例',
+  pick_detail_photo: '选特写用的细节照',
   draft_prompt: '写合成提示词',
   resolve_prompt_sync: '核对手改的提示词',
   request_approval: '准备批准卡片',
@@ -45,6 +46,7 @@ const BRIEF: Partial<Record<ToolName, 'list' | 'label' | 'bare'>> = {
   redesign_backdrop: 'label',
   draft_backdrop_prompt: 'label',
   draft_prompt: 'label',
+  pick_detail_photo: 'label',
   next_step: 'bare',
   request_delete: 'bare',
 };
