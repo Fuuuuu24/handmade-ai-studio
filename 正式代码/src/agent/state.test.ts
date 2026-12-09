@@ -10,7 +10,7 @@ import type { Asset, Work, WorkState } from '@/domain/types';
 import { approveScene, chooseBackdrop, confirmSummary, draftSummary, editSummary, openAsk, reviseFrom, setRatio, startSceneRound, suggestInfo, writePrompt } from '@/domain/work';
 import { backdrop, backdropPromptedWork, backdropWork, currentBasis, product, promptedWork, readyWork, result, stateOf, task, upload, view } from '@/test/fixtures';
 import { factsOf } from '@/domain/handoff';
-import { setInfo } from '@/domain/work';
+import { addStoryNote, setInfo, setNoStory, setStyle } from '@/domain/work';
 import { stateSummary } from './state';
 
 const library = listedBuiltins().map((b) => refOfBuiltin(b.id)!);
@@ -47,6 +47,41 @@ describe('stateSummary（技术写法 13.12）', () => {
     expect(text).toContain('批准前提醒（不挡批准）');
   });
 
+  it('「暂无明确故事」不等于没有主题情绪：有记录时照常用，什么都没有时才按造型和材质（2026-12-09 ①）', () => {
+    const work = setNoStory(backdropWork(), true);
+    expect(summarize(work)).toContain('用户表示暂无明确故事，也还没记下主题、情绪：重点放在造型和材质上');
+    const noted = addStoryNote(work, 'theme', '雨后的安静');
+    const text = summarize(noted);
+    expect(text).toContain('背景共创记录：[主题] 雨后的安静');
+    expect(text).toContain('用户表示暂无明确故事：没有能讲的经历或灵感来源，上面记下的要点照常用于总结和风格');
+    expect(summarize(setNoStory(noted, false))).not.toContain('暂无明确故事');
+  });
+
+  it('光位、商品补光是选填：没填时写明不写是什么意思，填了照常列出（技术写法 15.5）', () => {
+    expect(summarize(backdropWork())).toContain('- 光位：未定（选填，不写就是不指定）');
+    expect(summarize(backdropWork())).toContain('- 装饰道具：未定（选填，不写就是不放道具）');
+    const { work, assets } = readyWork();
+    expect(summarize(work, assets)).toContain('- 商品补光：未定（选填，不写就是不补光）');
+    expect(summarize(setStyle(work, 'fillLight', '正面柔和补光', 'user'), assets)).toContain('- 商品补光：正面柔和补光（用户在画布上改的）');
+  });
+
+  it('特写（技术写法 15.6）：写明用哪张细节照、参考图怎么排；没有细节照时提醒；全景时不列特写部位', () => {
+    const { work, assets } = readyWork();
+    expect(summarize(work, assets)).toContain('- 景别：未定（选填，不写就是全景）');
+    expect(summarize(work, assets)).not.toContain('特写部位');
+    const c = setStyle(setStyle(work, 'framing', '特写', 'user'), 'focus', '扣头', 'user');
+    const none = summarize(c, assets);
+    expect(none).toContain('- 景别：特写（用户在画布上改的）');
+    expect(none).toContain('- 特写部位：扣头（用户在画布上改的）');
+    expect(none).toContain('特写用的细节照：还没有');
+    expect(none).toContain('合成参考图：第 1 张是选定的背景图，第 2—4 张是正面、侧面、背面三视图');
+    expect(none).toContain('批准前提醒（不挡批准）：特写还没有细节照');
+    const d = upload(work.id, 'detail');
+    const text = summarize(c, [...assets, d]);
+    expect(text).toContain(`特写用的细节照：${d.id}（没选，默认最近传的一张）`);
+    expect(text).toContain('合成参考图（特写）：第 1 张是选定的背景图，第 2 张是特写用的细节照，第 3—4 张是正面、侧面三视图');
+  });
+
   it('用模板：写明选定的内置模板、无参数，以及模板库里可选的背景图和编号', () => {
     const { work, assets } = readyWork();
     const text = summarize(work, assets);
@@ -63,7 +98,7 @@ describe('stateSummary（技术写法 13.12）', () => {
     let w = writePrompt(work, 'scene', long(2000), currentBasis(work, assets));
     w = writePrompt(w, 'backdrop', long(2000), backdropBasisOf(w));
     for (const k of INFO_KEYS) w = setInfo(w, k, long(200));
-    const params = { tone: long(120), background: long(120), light: long(120), props: long(120), bannedBackdrop: long(120) };
+    const params = { tone: long(120), background: long(120), light: long(120), lightDir: long(120), props: long(120), bannedBackdrop: long(120) };
     const saved = Array.from({ length: 100 }, (_, n) => backdrop(`work_${n}`, 1, 0, { name: `第${n}张${long(15)}`, params, savedAt: n + 1 }));
     const text = stateSummary({
       ...deriveContext(stateOf(w, assets)),

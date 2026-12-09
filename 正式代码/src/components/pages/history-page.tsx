@@ -95,7 +95,7 @@ export function HistoryPage() {
   return (
     <PageFrame title="历史结果">
       {entries.length === 0 ? (
-        <EmptyState title="还没有结果">在作品里批准方案、生成候选后，会出现在这里。</EmptyState>
+        <EmptyState title="还没有结果" />
       ) : (
         <ResultWall entries={entries} />
       )}

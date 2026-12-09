@@ -7,19 +7,20 @@ import { isBackdropKey, STYLE_LABELS } from '@/config/style';
 import { ASSET_KINDS } from '@/config/upload';
 import { isViewAngle, VIEW_NAMES } from '@/config/views';
 import {
-  approvalReminders,
   approvedPhase,
   backdropApprovalBlockers,
   backdropApprovalStatus,
   backdropPromptWriteBlocker,
+  type Blocker,
   PROMPT_NAMES,
+  remindersOf,
   sceneApprovalBlockers,
   sceneApprovalStatus,
   scenePromptWriteBlocker,
-  type Blocker,
 } from '@/domain/approval';
 import { activeUploads, angleNames, angleUpload, anglesToGenerate, viewCheck } from '@/domain/assets';
 import { agentPickProblem } from '@/domain/backdrops';
+import { detailPhotos, isCloseup } from '@/domain/closeup';
 import { passed } from '@/domain/generation';
 import { factsOf, handoffBlocker, nextStepOf, pageText } from '@/domain/handoff';
 import { saidQuoteFound } from '@/domain/said';
@@ -35,6 +36,7 @@ import {
   renameWork,
   resolvePromptSync,
   reviseFrom,
+  setDetailId,
   setImageModel,
   setNoStory,
   setRatio,
@@ -75,7 +77,7 @@ const done = (message: string, changes?: string[]): ToolOutput => ({ ok: true, m
 export const LOCK_SCENE = '正在生成这一轮候选，方案锁定中；等生成结束后再改';
 export const LOCK_BACKDROP = '背景正在生成中，背景方案锁定；等两张背景出来后再改';
 export const LOCK_PHOTOS = '三视图正在生成，照片锁定；等生成结束后再改';
-const BACKDROP_PICKED = '已经选定了背景图，背景五项以背景图记录的参数为准、不能改；想改就用 redesign_backdrop 放开选定的背景图（改完要重新生成），或者换一张模板';
+const BACKDROP_PICKED = '已经选定了背景图，背景各项以背景图记录的参数为准、不能改；想改就用 redesign_backdrop 放开选定的背景图（改完要重新生成），或者换一张模板';
 
 // 工具里的「第几轮候选几」对应到结果
 const findResult = (ctx: WorkContext, round: number, candidate: number) =>
@@ -236,7 +238,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       await change(workId, (c) =>
         checked.reduce((w, it) => setStyle(w, it.field, it.value, it.said ? 'said' : 'recommend', it.reason, it.said ? it.quote?.trim() : undefined), c.work),
       );
-      const list = checked.map((it) => `${STYLE_LABELS[it.field]}「${it.value || '（清空）'}」${it.said ? '' : '（推荐，待确认）'}`);
+      const list = checked.map((it) => `${STYLE_LABELS[it.field]}「${it.value || '（清空）'}」${it.said ? '' : it.downgraded ? '（原话里没找到，记为推荐）' : '（推荐，待确认）'}`);
       const down = checked.filter((it) => it.downgraded);
       const note = down.length
         ? `。其中${down.map((it) => `${STYLE_LABELS[it.field]}${it.quote?.trim() ? `（「${it.quote.trim()}」）` : '（没附原话）'}`).join('、')}在用户的原话里没找到，已记为「小间推荐」，是建议、不是用户说的`
@@ -282,7 +284,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       if (busy.backdrop) return refuse(LOCK_BACKDROP);
       const name = ctx.backdrop?.name;
       await change(workId, (c) => clearBackdrop(c.work));
-      return done(`已放开选定的背景图${name ? `「${name}」` : ''}：背景五项又能改了，改好后重写背景提示词，请用户批准再生成一轮；原来那张还在，可以再选回来`, ['重新设计背景']);
+      return done(`已放开选定的背景图${name ? `「${name}」` : ''}：背景各项又能改了，改好后重写背景提示词，请用户批准再生成一轮；原来那张还在，可以再选回来`, ['重新设计背景']);
     }
     case 'rename_backdrop': {
       const { backdropId, name: n } = rawInput as Input<'rename_backdrop'>;
@@ -311,6 +313,16 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       await change(workId, (c) => setRatio(c.work, ratio));
       return done(`合成比例改为 ${ratio}`, [`比例 ${ratio}`]);
     }
+    case 'pick_detail_photo': {
+      const { assetId } = rawInput as Input<'pick_detail_photo'>;
+      if (busy.scene) return refuse(LOCK_SCENE);
+      const photos = detailPhotos(ctx.assets, workId);
+      const n = photos.findIndex((a) => a.id === assetId);
+      if (n < 0) return refuse(photos.length ? '这张不是这件作品在用的细节照；可选的细节照见作品状态' : '这件作品还没有细节照，请用户在「商品」里补一张这个部位的细节照');
+      if (isCloseup(ctx.work) && ctx.work.detailId === assetId) return done('特写本来就用这张细节照');
+      await change(workId, (c) => setDetailId(c.work, assetId));
+      return done(isCloseup(ctx.work) ? '特写改用这张细节照；合成提示词要按新的参考图核对' : '记下了这张细节照；景别改成特写时才会用到', ['特写用的细节照']);
+    }
     case 'draft_prompt': {
       const { prompt } = rawInput as Input<'draft_prompt'>;
       if (busy.scene) return refuse(LOCK_SCENE);
@@ -333,7 +345,7 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
     }
     case 'request_approval': {
       const { kind } = rawInput as Input<'request_approval'>;
-      const reminders = approvalReminders(ctx.work);
+      const reminders = remindersOf(kind, ctx);
       const remind = reminders.length ? `。卡片上同时提醒（不挡批准）：${listText(reminders)}` : '';
       if (kind === 'backdrop') {
         if (ctx.work.backdropMode !== 'generate') return refuse('背景用的是模板库里的，不需要背景批准');
@@ -429,8 +441,9 @@ export async function executeTool(workId: string, name: ToolName, rawInput: unkn
       const r = await proxyConfirm(workId, quote, only, deps.userTextsAfter);
       if (!r.ok) return refuse(r.reason);
       const list = r.done.map((it) => it.text);
-      const failed = r.failed.length ? `；没点成：${r.failed.map((f) => `${f.item.text}（${f.reason}）`).join('；')}` : '';
-      return done(`替用户点了：${list.join('；')}（用户说「${quote.trim()}」）${failed}`, list);
+      // 没点成的也列进对话里的记录，用户看得到（不吞掉失败）
+      const missed = r.failed.map((f) => `没点成：${f.item.text}（${f.reason}）`);
+      return done(`替用户点了：${list.join('；')}（用户说「${quote.trim()}」）${missed.length ? `；${missed.join('；')}` : ''}`, [...list, ...missed]);
     }
     case 'next_step': {
       const { step } = rawInput as Input<'next_step'>;

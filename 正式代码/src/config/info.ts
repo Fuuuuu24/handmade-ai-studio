@@ -13,6 +13,6 @@ export const INFO_FIELDS: Record<InfoKey, { label: string; placeholder: string }
   material: { label: '材料', placeholder: '比如 黄铜镀金、淡水珍珠' },
   size: { label: '尺寸', placeholder: '比如 长 4.5cm、宽 2cm' },
   keep: { label: '不能改的细节', placeholder: '数量、结构、连接方式、纹样、颜色' },
-  price: { label: '售价', placeholder: '选填，比如 128 元' },
-  audience: { label: '目标顾客', placeholder: '选填，比如 送礼的年轻人' },
+  price: { label: '售价', placeholder: '比如 128 元' },
+  audience: { label: '目标顾客', placeholder: '比如 送礼的年轻人' },
 };

@@ -1,19 +1,26 @@
 import { BACKDROP } from '@/config/backdrops';
 import { CANDIDATES_PER_ROUND } from '@/config/budget';
-import { BACKDROP_KEYS, SCENE_KEYS, STYLE_LABELS, type StyleKey } from '@/config/style';
+import { BACKDROP_KEYS, SCENE_KEYS, STYLE_EMPTY, STYLE_LABELS, type StyleKey } from '@/config/style';
 import { viewRefs } from './assets';
+import { closeupDetail, isCloseup } from './closeup';
 import { backdropInfoOf, coreInfoOf } from './info';
 import type { Asset, BackdropBasis, BackdropParams, BackdropSnapshot, SceneBasis, SceneParams, SceneSnapshot, StorySummary, Work } from './types';
 import { same } from './util';
 
 /* 两种批准的依据和快照（PRD AC-07.3，技术写法 13.4、13.5）。提示词由这些内容决定：依据变了提示词就可能过期，
-   快照变了批准就失效。背景比例固定，不进快照；合成快照不含背景五项，只记用的是哪张背景图。 */
+   快照变了批准就失效。背景比例固定，不进快照；合成快照不含背景各项，只记用的是哪张背景图。 */
 
 export const backdropStyleOf = (work: Work): BackdropParams =>
   Object.fromEntries(BACKDROP_KEYS.map((k) => [k, work.style[k].value.trim()])) as BackdropParams;
 
-export const sceneStyleOf = (work: Work): SceneParams =>
-  Object.fromEntries(SCENE_KEYS.map((k) => [k, work.style[k].value.trim()])) as SceneParams;
+// 不是特写时特写部位用不到，不算进依据：切回全景再切回特写，写过的特写部位还在，但全景时改它不会让提示词过期。
+export function sceneStyleOf(work: Work): SceneParams {
+  const style = Object.fromEntries(SCENE_KEYS.map((k) => [k, work.style[k].value.trim()])) as SceneParams;
+  if (!isCloseup(work)) style.focus = '';
+  // 不填景别就是全景：点了「全景」和没填是同一个意思，不算改动
+  if (style.framing === STYLE_EMPTY.framing) style.framing = '';
+  return style;
+}
 
 // 只有确认过的总结进依据；草稿不算
 const confirmedSummary = (work: Work): StorySummary | null => (work.story.summaryState === 'confirmed' ? work.story.summary : null);
@@ -37,6 +44,7 @@ export const sceneBasisOf = (work: Work, assets: readonly Asset[]): SceneBasis =
   summary: confirmedSummary(work),
   backdropId: work.backdropId,
   style: sceneStyleOf(work),
+  detailId: closeupDetail(work, assets)?.id ?? null,
   ratio: work.ratio,
   imageModel: work.imageModel,
 });
@@ -54,8 +62,8 @@ export function basisOfBackdropSnapshot(s: BackdropSnapshot): BackdropBasis {
 }
 
 export function basisOfSceneSnapshot(s: SceneSnapshot): SceneBasis {
-  const { references, info, summary, backdropId, style, ratio, imageModel } = s;
-  return { references, info, summary, backdropId, style, ratio, imageModel };
+  const { references, info, summary, backdropId, style, detailId, ratio, imageModel } = s;
+  return { references, info, summary, backdropId, style, detailId: detailId ?? null, ratio, imageModel };
 }
 
 /* ---------- 改了什么：返回给用户看的名称 ---------- */
@@ -71,6 +79,7 @@ const SCENE_PARTS: [keyof SceneBasis, string][] = [
   ['info', '商品信息'],
   ['summary', '共创总结'],
   ['backdropId', '背景图'],
+  ['detailId', '细节照'],
   ['ratio', '比例'],
   ['imageModel', '生图模型'],
 ];

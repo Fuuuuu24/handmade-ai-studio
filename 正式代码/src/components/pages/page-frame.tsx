@@ -6,25 +6,22 @@ import type { ReactNode } from 'react';
 const INSET =
   'pl-[max(calc(var(--spacing-rail-open)_-_var(--spacing-rail)_+_2rem),calc((100%_-_1096px)/2))] pr-[max(2rem,calc((100%_-_1096px)/2))]';
 
-export function PageFrame({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+// 页面只有标题，不另写介绍：说明交给小间和悬停提示（界面少文案，2026-11-25）
+export function PageFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className={`${INSET} pb-12 pt-10`}>
-        <header className="mb-7 flex flex-col gap-1.5">
-          <h1 className="text-page font-normal tracking-[0.01em]">{title}</h1>
-          {intro && <p className="max-w-[560px] text-aux text-muted">{intro}</p>}
-        </header>
+        <h1 className="mb-7 text-page font-normal tracking-[0.01em]">{title}</h1>
         {children}
       </div>
     </div>
   );
 }
 
-export function EmptyState({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+export function EmptyState({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-xl bg-canvas px-6 py-16 text-center">
       <h2 className="text-[15px] font-semibold">{title}</h2>
-      {children && <p className="max-w-[420px] text-aux text-muted">{children}</p>}
       {actions && <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">{actions}</div>}
     </div>
   );

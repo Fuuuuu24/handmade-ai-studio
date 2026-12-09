@@ -11,6 +11,7 @@ import {
   type Blocker,
 } from './approval';
 import { backdropModeOf } from './backdrops';
+import { shownSceneKeys } from './closeup';
 import { emptyInfo } from './info';
 import { backdropSnapshotOf, basisOfSceneSnapshot, sceneSnapshotOf } from './snapshot';
 import type {
@@ -171,7 +172,7 @@ const trimSummary = (s: StorySummary): StorySummary => ({
 /* ---------- 风格、比例、模型 ---------- */
 
 // 小间推荐背景风格时记下依据的共创总结，总结之后改了就能提示风格可能要跟着变（AC-04.6）。
-// 摆放三项不按总结推荐，推荐它们不算重新检查过背景风格，不记（评审第 8 条）。
+// 摆放各项不按总结推荐，推荐它们不算重新检查过背景风格，不记（评审第 8 条）。
 // quote 只在 said 时有：执行器核对过的用户原话（BC-013）
 export const setStyle = (w: Work, key: StyleKey, value: string, source: StyleSource, reason?: string, quote?: string) =>
   touch(w, {
@@ -273,7 +274,8 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
   const text = snap.prompt;
   const basis = basisOfSceneSnapshot(snap);
   const style = { ...w.style };
-  for (const k of SCENE_KEYS) {
+  // 那一版不是特写时，特写部位在快照里是空的：保留现在写着的，切回特写时还在（技术写法 15.6）
+  for (const k of shownSceneKeys(snap.style.framing)) {
     const v = snap.style[k] ?? '';
     if (style[k].value !== v) style[k] = { value: v, source: 'user' };
   }
@@ -286,6 +288,7 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
     ratio: w.ratio,
     imageModel: w.imageModel,
     prompt: w.prompt,
+    detailId: w.detailId ?? null,
   };
   const id = snap.backdropId;
   const picked = id
@@ -296,6 +299,8 @@ export function reviseFrom(w: Work, result: Result, approval: SceneApproval, bac
     ratio: snap.ratio,
     imageModel: snap.imageModel,
     prompt,
+    // 那一版是特写时用的哪张细节照（技术写法 15.6）；不是特写的旧版本不动现在的选择
+    ...(snap.detailId ? { detailId: snap.detailId } : {}),
     revision: { fromResultId: result.id, reasons: [...result.issues], prev },
   });
 }
@@ -306,6 +311,9 @@ export function cancelRevision(w: Work): Work {
   const { scene, ...rest } = r.prev;
   return touch(w, { ...rest, style: { ...w.style, ...scene }, revision: undefined });
 }
+
+// 特写用哪张细节照（技术写法 15.6）：用户在摆放卡里点，或小间直接选（设置，14.2 的 A 类）。是不是在用的细节照由调用方查
+export const setDetailId = (w: Work, id: Id) => (w.detailId === id ? w : touch(w, { detailId: id }));
 
 /* ---------- 批准与生成 ---------- */
 

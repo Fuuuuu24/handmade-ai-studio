@@ -8,7 +8,7 @@ import { STYLE_KEYS } from '@/config/style';
 import { VIEW_ANGLES } from '@/config/views';
 import { ISSUES } from '@/config/verdict';
 
-/* 小间的工具（27 个，技术写法 13.7、14.8）：只有参数格式，没有执行代码。服务端把它们交给模型，模型决定调用哪个；
+/* 小间的工具（28 个，技术写法 13.7、14.8、15.6）：只有参数格式，没有执行代码。服务端把它们交给模型，模型决定调用哪个；
    执行在浏览器里（agent/executors.ts），硬规则也在那里检查。四类做法（技术写法 14.2）：
    草稿、设置和画布切换，小间直接做；要用户确认的事先问（ask_confirm），用户回复同意后代点（confirm_for_user）；
    删除、停用、替换弹确认框，由用户点「确认」（request_delete、set_photo_kind）；生成只放卡片，由用户点
@@ -97,7 +97,7 @@ export const agentTools = {
   record_story: tool({
     outputSchema: toolOutput,
     description:
-      '记录用户讲的作品灵感、主题或情绪的要点（背景共创用），用用户自己的意思，不添加用户没说的经历或寓意。用户明确说暂时没有故事、想把重点放在造型和材质上时，noStory 填 true（画布上的「暂无明确故事」会勾上）；后来又讲出了故事，填 false。',
+      '记录用户讲的作品灵感、主题或情绪的要点（背景共创用），用用户自己的意思，不添加用户没说的经历或寓意。用户明确说没有能讲的经历或灵感来源时，noStory 填 true（画布上的「暂无明确故事」会勾上），已经记下的主题、情绪照常保留、照常用；后来又讲出了故事，填 false。',
     inputSchema: z.object({
       kind: z.enum(['inspiration', 'theme', 'emotion', 'other']),
       text: z.string().min(1).max(300),
@@ -117,7 +117,7 @@ export const agentTools = {
   set_style: tool({
     outputSchema: toolOutput,
     description:
-      '修改风格卡的一项或多项。背景五项：tone 色调、background 背景、light 光线、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放三项：placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、bannedScene 合成禁止项。背景图选定后背景五项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
+      '修改风格卡的一项或多项。背景各项：tone 色调、background 背景、light 光线（软硬冷暖）、lightDir 光位（主光从哪一侧来：左侧光、右侧光、正面光，选填）、props 装饰道具（苔藓、旧书、丝带等）、bannedBackdrop 背景禁止项；摆放各项：framing 景别（全景、特写，也可以写选项以外的说法，比如「中景，从侧上方看」；写了「特写」两个字才按特写处理）、placement 摆放（平铺、悬挂，支架、挂钩、首饰托盘这类展示用具也写在这里）、composition 构图、focus 特写部位（景别是特写时必填，比如「扣头」「耳钩和蝴蝶结的连接处」）、fillLight 商品补光（只照亮饰品、让暗部细节看得清，比如正面柔和补光，选填）、bannedScene 合成禁止项。每一项都可以写选项以外的说法，用户自己描述的照抄。背景图选定后背景各项以背景图为准，不能改。basis=said 只用于用户原话里明确说过的那一项，并且必须在 quote 里逐字照抄用户的原话片段；代码会到用户的消息和用户手改的提示词里核对，找不到就记为「小间推荐」。从感受、氛围推断出来的都是你的推荐，写 basis=recommend，会显示为「小间推荐」。道具不放时 value 写「不放道具」。',
     inputSchema: z.object({
       items: z
         .array(
@@ -148,7 +148,7 @@ export const agentTools = {
   redesign_backdrop: tool({
     outputSchema: toolOutput,
     description:
-      '「重新设计背景」：放开选定的、这件作品自己生成的背景图，背景五项又能改；改好后重写背景提示词，请用户批准再生成一轮。原来那张还在，可以再选回来。用的是模板库里的背景时不用它，换一张模板（use_backdrop）就行。',
+      '「重新设计背景」：放开选定的、这件作品自己生成的背景图，背景各项又能改；改好后重写背景提示词，请用户批准再生成一轮。原来那张还在，可以再选回来。用的是模板库里的背景时不用它，换一张模板（use_backdrop）就行。',
     inputSchema: z.object({}),
   }),
   rename_backdrop: tool({
@@ -159,13 +159,19 @@ export const agentTools = {
   draft_backdrop_prompt: tool({
     outputSchema: toolOutput,
     description:
-      '写背景图的提示词（中文），只在背景「自己生成」时用。写之前确认共创总结已确认、背景五项已定；品类、材料、尺寸、不能改的细节里还有待用户处理的建议时会被拒绝。',
+      '写背景图的提示词（中文），只在背景「自己生成」时用。写之前确认共创总结已确认、背景风格已定；品类、材料、尺寸、不能改的细节里还有待用户处理的建议时会被拒绝。',
     inputSchema: z.object({ prompt: z.string().min(20).max(2000) }),
   }),
   set_ratio: tool({
     outputSchema: toolOutput,
     description: '设置合成主图的比例（只有合成比例可选，三视图和背景图的比例由系统固定）。已经批准的合成方案会因此失效。',
     inputSchema: z.object({ ratio: z.enum(RATIOS) }),
+  }),
+  pick_detail_photo: tool({
+    outputSchema: toolOutput,
+    description:
+      '景别是特写时，选用哪张细节照当参考（照片编号见作品状态，只能选这件作品在用的细节照）；没选时用最近传的一张。直接生效，已经批准的合成方案会因此失效，合成提示词也要按新的参考图核对。',
+    inputSchema: z.object({ assetId: z.string().min(1) }),
   }),
   draft_prompt: tool({
     outputSchema: toolOutput,

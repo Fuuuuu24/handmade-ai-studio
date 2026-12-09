@@ -3,7 +3,7 @@ import { backdrop, backdropPromptedWork, BUILTIN, product, promptedWork, readyWo
 import { refOfBackdrop } from './backdrops';
 import { changeText, diffFacts, factsOf, handoffBlocker, handoffText, nextStepOf } from './handoff';
 import { sceneBasisOf } from './snapshot';
-import { approveScene, chooseBackdrop, editPrompt, markUnknown, newWork, queueHandoff, setInfo, setStyle, suggestInfo } from './work';
+import { approveScene, chooseBackdrop, editPrompt, markUnknown, newWork, queueHandoff, setDetailId, setInfo, setStyle, suggestInfo } from './work';
 
 describe('「下一步」交接（PRD AC-11.3a，技术写法 13.12）', () => {
   it('下一步按这件作品的流程排；出图没有下一步', () => {
@@ -63,7 +63,7 @@ describe('「下一步」交接（PRD AC-11.3a，技术写法 13.12）', () => {
     expect(text).toContain('- 做法：自己生成');
     expect(text).toContain('（这件作品生成的，已沉淀进模板库）');
     expect(text).toContain('- 共创总结（已确认）：表达「雨后青苔」');
-    expect(text).toContain('- 背景风格：色调「雨后苔绿」、背景「手工纸」、光线「清冷晨光」、装饰道具「不放道具」');
+    expect(text).toContain('- 背景风格：色调「雨后苔绿」、背景「手工纸」、光线「清冷晨光」、光位「不指定」、装饰道具「不放道具」');
   });
 
   it('交接内容：摆放写摆放三项、比例、提示词和批准', () => {
@@ -98,5 +98,20 @@ describe('「下一步」交接（PRD AC-11.3a，技术写法 13.12）', () => {
   it('排交接：同一步排两次只记一次', () => {
     const w = queueHandoff(queueHandoff(newWork({ imageModel: 'img-a', chatModel: 'chat-a', backdropId: BUILTIN }), 'backdrop'), 'backdrop');
     expect(w.pendingHandoffs).toEqual(['backdrop']);
+  });
+});
+
+describe('特写用的细节照（技术写法 15.6，代码审查 2026-12-09）', () => {
+  it('换了一张细节照，交接写明变化；不是特写时不记', () => {
+    const { work, assets } = readyWork();
+    const one = upload(work.id, 'detail', { createdAt: 1 });
+    const two = upload(work.id, 'detail', { createdAt: 2 });
+    const all = [...assets, one, two];
+    expect(factsOf(stateOf(work, all))).not.toHaveProperty('特写用的细节照');
+    const c = setStyle(setStyle(work, 'framing', '特写', 'user'), 'focus', '扣头', 'user');
+    const before = factsOf(stateOf(c, all));
+    expect(before['特写用的细节照']).toEqual({ text: '第 2 张', id: two.id });
+    const after = factsOf(stateOf(setDetailId(c, one.id), all));
+    expect(diffFacts(before, after).map((d) => d.key)).toContain('特写用的细节照');
   });
 });

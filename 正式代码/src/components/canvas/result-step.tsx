@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type ReactNode } from 'react';
 import { imageModel } from '@/config/models';
 import type { Ratio } from '@/config/ratios';
-import { SCENE_KEYS, STYLE_SHORT } from '@/config/style';
+import { STYLE_EMPTY, STYLE_SHORT } from '@/config/style';
 import { ASSET_KINDS } from '@/config/upload';
 import { ISSUES, VERDICT_SHORT } from '@/config/verdict';
 import { useBackdropRef, useBlobFailed, useBlobUrl } from '@/client/hooks';
@@ -16,6 +16,7 @@ import { exportResult } from '@/client/export';
 import { setVerdict } from '@/client/results';
 import { sceneApprovalStatus } from '@/domain/approval';
 import { activeUploads } from '@/domain/assets';
+import { shownSceneKeys } from '@/domain/closeup';
 import { lastSlotTask, passed, retryCheck, roundSlots, slotState } from '@/domain/generation';
 import { diffSceneSnapshot } from '@/domain/snapshot';
 import type { Approval, Asset, Result, SceneApproval, Verdict } from '@/domain/types';
@@ -246,14 +247,14 @@ function Candidate({ result, ratio, approval, comparing: inCompare, onCompare }:
           {ok && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void download()}>
               <Icon name="download" />
-              导出这张
+              导出
             </button>
           )}
           <button
             type="button"
             className="btn btn-quiet btn-sm"
             disabled={locked || !approval}
-            title={locked ? '正在生成，等这一轮结束再改' : '恢复这一张当时的方案，改好后重新批准；原结果会保留'}
+            title={locked ? '正在生成，等这一轮结束再改' : undefined}
             onClick={async () => {
               await revise();
               setViewing('placement');
@@ -332,10 +333,12 @@ function RoundPlan({ approval, backdropName }: { approval: SceneApproval; backdr
       <dl className="mt-2 grid max-w-[720px] grid-cols-[64px_1fr] gap-x-3 gap-y-1">
         <dt className="text-muted">背景图</dt>
         <dd>{backdropName}</dd>
-        {SCENE_KEYS.map((k) => (
+        <dt className="text-muted">参考图</dt>
+        <dd>{s.detailId ? '背景图＋细节照＋正面、侧面三视图（特写）' : '背景图＋三视图'}</dd>
+        {shownSceneKeys(s.style.framing).map((k) => (
           <div key={k} className="contents">
             <dt className="text-muted">{STYLE_SHORT[k]}</dt>
-            <dd>{s.style[k] || '—'}</dd>
+            <dd>{s.style[k] || STYLE_EMPTY[k] || '—'}</dd>
           </div>
         ))}
         {s.summary && (
@@ -441,6 +444,7 @@ function CompareColumn({ result, approval }: { result: Result; approval: SceneAp
     ['比例', s?.ratio ?? '—'],
     ['模型', s ? (imageModel(s.imageModel)?.label ?? s.imageModel) : '—'],
     ['背景图', backdrop?.name ?? '—'],
+    ['景别', s ? s.style.framing || STYLE_EMPTY.framing! : '—'],
     ['摆放', s?.style.placement || '—'],
     ['构图', s?.style.composition || '—'],
     ['验收', `像实物 ${VERDICT_SHORT.real[result.verdict.real]} · 风格 ${VERDICT_SHORT.style[result.verdict.style]}`],
@@ -484,7 +488,8 @@ export function ResultStep() {
       <StepHead step="result" />
       {ctx.results.length > 0 && (
         <p className="-mt-6 text-aux text-muted">
-          两项都满意才算完成、才能导出。验收只代表你满意，不代表和实物完全一致，也不代表符合平台规则。
+          {/* 验收只代表用户满意（AC-09.6） */}
+          两项都满意才能导出。验收只代表你满意，不保证和实物一致、符合平台规则。
           {compare.length === 1 && ' 再选一张就能对比。'}
         </p>
       )}
@@ -493,7 +498,6 @@ export function ResultStep() {
         <div className="flex min-h-[40vh] flex-col items-center justify-center gap-1.5 text-center text-muted">
           <Icon name="image" className="mb-1.5 size-7 text-faint [stroke-width:1.2]" />
           <strong className="text-block font-medium text-ink-2">还没有生成结果</strong>
-          <span className="text-aux">摆放方案批准后会在这里出现两张候选</span>
         </div>
       ) : (
         rounds.map((r) => {

@@ -1,7 +1,7 @@
 'use client';
 
-import { NO_PROPS, STYLE_OPTIONS, STYLE_SHORT, TONE_OPTIONS, type StyleKey } from '@/config/style';
-import { mutateWork } from '@/client/work-store';
+import { NO_PROPS, STYLE_EMPTY, STYLE_OPTIONS, STYLE_SHORT, type StyleKey, TONE_OPTIONS } from '@/config/style';
+import { editWork } from '@/client/work-store';
 import type { StyleSource } from '@/domain/types';
 import { setStyle } from '@/domain/work';
 import { DraftInput } from '@/components/ui/draft-field';
@@ -26,7 +26,7 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
   const { ctx, workId } = useWorkspace();
   const v = ctx.work.style[k];
   const options = STYLE_OPTIONS[k] ?? [];
-  const set = (value: string) => void mutateWork(workId, (c) => setStyle(c.work, k, value, 'user'));
+  const set = (value: string) => editWork(workId, (c) => setStyle(c.work, k, value, 'user'));
   const label = (
     <span id={`style-${k}-label`} className="text-aux text-muted">
       {STYLE_SHORT[k]}
@@ -37,7 +37,7 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
     return (
       <div className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-line py-2 last:border-b-0">
         <div className="pt-0.5">{label}</div>
-        <p className={`text-body ${fixed ? 'text-ink-2' : 'text-placeholder'}`}>{fixed || (k === 'props' ? NO_PROPS : '没写')}</p>
+        <p className={`text-body ${fixed ? 'text-ink-2' : 'text-placeholder'}`}>{fixed || (STYLE_EMPTY[k] ?? '没写')}</p>
       </div>
     );
   }
@@ -47,7 +47,8 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
   return (
     <div className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-line py-2.5 last:border-b-0">
       <div className="flex flex-col gap-0.5 pt-1">
-        <label htmlFor={`style-${k}`} className="text-aux text-muted">
+        {/* id 给选项组当名字（aria-labelledby）：原来只在只读时有，可编辑时选项组没有名字 */}
+        <label id={`style-${k}-label`} htmlFor={`style-${k}`} className="text-aux text-muted">
           {STYLE_SHORT[k]}
         </label>
         {tag && (
@@ -82,7 +83,6 @@ export function StyleRow({ k, locked, fixed }: { k: StyleKey; locked: boolean; f
               }`}
               disabled={locked}
               placeholder="自己描述"
-              title="选项里没有的说法写在这里"
               value={custom}
               onCommit={(text) => text.trim() !== custom && set(text)}
             />

@@ -1,14 +1,16 @@
 'use client';
 
+import { Fragment } from 'react';
 import { RATIOS, RATIO_NOTES, type Ratio } from '@/config/ratios';
-import { SCENE_KEYS } from '@/config/style';
-import { mutateWork } from '@/client/work-store';
+import { useBlobUrl } from '@/client/hooks';
+import { editWork } from '@/client/work-store';
 import { sceneApprovalStatus } from '@/domain/approval';
 import { sceneConflicts } from '@/domain/conflicts';
 import { sceneStyleOf } from '@/domain/snapshot';
-import { cancelRevision, setRatio } from '@/domain/work';
-import { ApproveButton } from '@/components/plan/approve-button';
-import { BlockerList, PlanSummary } from '@/components/plan/plan-summary';
+import { closeupDetail, detailPhotos, shownSceneKeys } from '@/domain/closeup';
+import type { Asset } from '@/domain/types';
+import { cancelRevision, setDetailId, setRatio } from '@/domain/work';
+import { PlanSummary } from '@/components/plan/plan-summary';
 import { PromptSection } from '@/components/plan/prompt-section';
 import { StyleRow } from '@/components/plan/style-row';
 import { useWorkspace } from '@/components/workspace/context';
@@ -25,11 +27,57 @@ function RevisionNote() {
     <div className="flex items-center gap-3 rounded-lg bg-white px-3.5 py-2.5 text-aux text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">
       <span className="min-w-0 flex-1">
         正在修改{from ? `第 ${from.round} 轮候选 ${from.slot + 1}` : '一张旧结果'}
-        {rev.reasons.length ? `（不满意：${rev.reasons.join('、')}）` : ''}，已恢复那一版的方案。改好后重新批准，原结果会保留；问题出在背景时，回「背景」换一张或重新生成。
+        {rev.reasons.length ? `（不满意：${rev.reasons.join('、')}）` : ''}，改好后重新批准，原结果保留
       </span>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => void mutateWork(workId, (c) => cancelRevision(c.work))}>
+      <button type="button" className="btn btn-quiet btn-sm" disabled={ctx.busy.scene} onClick={() => editWork(workId, (c) => cancelRevision(c.work))}>
         取消修改
       </button>
+    </div>
+  );
+}
+
+// 特写用哪张细节照（技术写法 15.6）：点一张就用它，没选时用最近传的一张；没有细节照不挡批准，「还缺」下面会提醒
+function DetailThumb({ asset, n, on, locked }: { asset: Asset; n: number; on: boolean; locked: boolean }) {
+  const { workId } = useWorkspace();
+  const url = useBlobUrl(asset.thumbId);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`细节照 ${n + 1}`}
+      disabled={locked}
+      className={`grid size-11 place-items-center overflow-hidden rounded-md bg-white ${on ? 'shadow-[0_0_0_1.5px_var(--color-ink)]' : 'shadow-[0_0_0_1px_var(--color-line)] hover:shadow-[0_0_0_1px_var(--color-line-hover)]'}`}
+      onClick={() => editWork(workId, (c) => setDetailId(c.work, asset.id))}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- 本地数据库里的照片 */}
+      {url && <img src={url} alt="" className="size-full object-cover" />}
+    </button>
+  );
+}
+
+function DetailPicker({ locked }: { locked: boolean }) {
+  const { ctx, workId, setViewing } = useWorkspace();
+  const photos = detailPhotos(ctx.assets, workId);
+  const chosen = closeupDetail(ctx.work, ctx.assets);
+  return (
+    <div className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-line py-2.5 last:border-b-0">
+      <span id="detail-photo-label" className="pt-1 text-aux text-muted">
+        细节照
+      </span>
+      {photos.length ? (
+        <div role="group" aria-labelledby="detail-photo-label" className="flex flex-wrap gap-2">
+          {photos.map((a, n) => (
+            <DetailThumb key={a.id} asset={a} n={n} on={chosen?.id === a.id} locked={locked} />
+          ))}
+        </div>
+      ) : (
+        <p className="pt-1 text-aux text-muted">
+          还没有{' '}
+          <button type="button" className="text-ink-2 underline decoration-line-hover underline-offset-2 hover:text-ink" onClick={() => setViewing('product')}>
+            去商品补一张
+          </button>
+        </p>
+      )}
     </div>
   );
 }
@@ -48,20 +96,20 @@ export function PlacementStep() {
         {ap.kind === 'valid' && <span className="chip chip-ok">第 {ctx.approval!.version} 版已批准</span>}
         {ap.kind === 'stale' && <span className="chip chip-warn">批准已失效</span>}
       </StepHead>
-      {ap.kind === 'stale' && <p className="-mt-3 text-aux text-warn">批准后改了：{ap.changed.join('、')}。需要重新批准才能生成。</p>}
+      {ap.kind === 'stale' && <p className="-mt-3 text-aux text-warn">批准后改了：{ap.changed.join('、')}</p>}
       {locked && <p className="-mt-3 text-aux text-muted">正在生成这一轮，方案锁定中。</p>}
       <RevisionNote />
 
       <section className="flex flex-col gap-1" aria-labelledby="scene-card">
-        <div className="flex items-baseline gap-2">
-          <h3 id="scene-card" className="text-block font-semibold">
-            摆放卡
-          </h3>
-          <span className="text-aux text-muted">支架、挂钩、首饰托盘写在摆放里；背景里没有的，合成时加上</span>
-        </div>
+        <h3 id="scene-card" className="text-block font-semibold">
+          摆放卡
+        </h3>
         <div className="rounded-xl bg-white px-5 py-2">
-          {SCENE_KEYS.map((k) => (
-            <StyleRow key={k} k={k} locked={locked} />
+          {shownSceneKeys(work.style.framing.value).map((k) => (
+            <Fragment key={k}>
+              <StyleRow k={k} locked={locked} />
+              {k === 'focus' && <DetailPicker locked={locked} />}
+            </Fragment>
           ))}
         </div>
         {conflicts.length > 0 && (
@@ -81,22 +129,17 @@ export function PlacementStep() {
           value={work.ratio}
           disabled={locked}
           className="-mx-3"
-          onChange={(r) => void mutateWork(workId, (c) => setRatio(c.work, r as Ratio))}
+          onChange={(r) => editWork(workId, (c) => setRatio(c.work, r as Ratio))}
         />
         <span className="text-aux text-muted">{RATIO_NOTES[work.ratio]}</span>
       </section>
 
       <section className="flex flex-col gap-2.5 rounded-xl bg-white px-5 py-[18px]">
         <h3 className="text-block font-semibold">合成方案</h3>
-        <PlanSummary />
+        <PlanSummary styleRows={false} />
       </section>
 
       <PromptSection kind="scene" locked={locked} />
-
-      <section className="flex flex-col gap-2.5">
-        <BlockerList kind="scene" />
-        <ApproveButton kind="scene" />
-      </section>
       <NextStep step="placement" />
     </div>
   );

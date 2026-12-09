@@ -110,7 +110,7 @@ export function HomePage() {
             name="message"
             rows={2}
             className="block max-h-40 min-h-[52px] w-full resize-none bg-transparent text-block outline-none [field-sizing:content]"
-            placeholder="上传作品照片，说说它是什么、想要什么感觉…"
+            placeholder="说说它是什么、想要什么感觉…"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -163,10 +163,7 @@ export function HomePage() {
         )}
 
         <section className="mt-[72px]">
-          <div className="mb-3.5 flex items-baseline gap-2.5">
-            <h2 className="text-block font-semibold">从模板库开始</h2>
-            <span className="text-aux text-muted">套用一张背景，新作品放进同一个取景；之后在「背景」里还能换</span>
-          </div>
+          <h2 className="mb-3.5 text-block font-semibold">从模板库开始</h2>
           <div className="grid grid-cols-4 gap-3.5 max-[1180px]:grid-cols-2">
             {templates.map((t) => (
               <button key={t.id} type="button" className="group flex min-w-0 flex-col gap-1.5 text-left" disabled={starting} onClick={() => void start(t.id)} aria-label={`套用「${t.name}」`}>
@@ -174,7 +171,6 @@ export function HomePage() {
                   <BackdropThumb backdrop={t} className="!aspect-[4/3]" />
                 </span>
                 <span className="truncate text-body font-medium">{t.name}</span>
-                <span className="text-aux text-muted">{t.builtin ? '内置模板' : '我沉淀的'}</span>
               </button>
             ))}
           </div>

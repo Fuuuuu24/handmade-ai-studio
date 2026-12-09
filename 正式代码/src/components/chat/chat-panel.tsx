@@ -15,7 +15,7 @@ import { closeDanglingCalls, pendingToolCall, turnProblem, userTextsAfterCall, u
 import { takeFirstMessage } from '@/client/first-message';
 import { addPhotos } from '@/client/uploads';
 import { loadMessages, saveMessages } from '@/data/repo';
-import { mutateWork } from '@/client/work-store';
+import { editWork } from '@/client/work-store';
 import { addCost } from '@/domain/work';
 import { useConfirm } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -113,7 +113,8 @@ function ChatSession({ initialMessages, registerSend, onBusyChange, onShowStep, 
       const cost = message.metadata?.costUSD;
       // 作品已经删了：这一轮的花费记不进作品了（服务端账本照常记）
       if (isAbort || isError || !cost || leavingRef.current) return;
-      void mutateWork(workId, (c) => addCost(c.work, cost)).catch((e) => console.error('对话花费没记上', e));
+      // 回复期间用户可能在顶栏删掉了这件作品：那时记不上是正常的，editWork 不提示（WorkGoneError）
+      editWork(workId, (c) => addCost(c.work, cost));
     },
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
@@ -288,13 +289,12 @@ function ChatSession({ initialMessages, registerSend, onBusyChange, onShowStep, 
 
   return (
     <section aria-label="和小间对话" className="flex min-h-0 flex-col shadow-[1px_0_0_var(--color-line)]">
-      <div className="flex items-center gap-2 px-5 pb-1.5 pt-3.5">
+      <div className="px-5 pb-1.5 pt-3.5">
         <strong className="text-body">小间</strong>
-        <span className="text-label text-muted">AI 助手</span>
       </div>
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5 pt-3.5 [scrollbar-width:thin]">
         {!messages.length && (
-          <p className="mt-6 text-aux text-muted">和小间说说你的作品，或者先上传一张作品的整体照片。小间会带你一步步做完商品主图。</p>
+          <p className="mt-6 text-aux text-muted">说说你的作品，或者先传一张照片。</p>
         )}
         {messages.map((m, i) => (
           <MessageView key={m.id} message={m} latest={i === messages.length - 1} />

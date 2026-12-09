@@ -1,45 +1,16 @@
 'use client';
 
+import { memo } from 'react';
 import { isToolUIPart, getToolName } from 'ai';
-import type { AgentUIMessage, ToolName, ToolOutput } from '@/agent/tools';
+import type { AgentUIMessage, ToolOutput } from '@/agent/tools';
 import { useBlobUrl } from '@/client/hooks';
+import { doing, recordText } from '@/client/tool-record';
 import { useWorkspace } from '@/components/workspace/context';
 import { Icon } from '@/components/ui/icon';
 import { ApprovalCard } from './approval-card';
 import { RichText } from './rich-text';
 import { AskCard, ExportCard, PicksCard, RetryCard, ViewsCard } from './tool-cards';
 import ThoughtLine from '@/components/bits/ThoughtLine/ThoughtLine';
-
-const TOOL_DOING: Record<ToolName, string> = {
-  update_info: '整理商品信息',
-  rename_work: '改作品名',
-  set_photo_kind: '给照片分类',
-  propose_views: '准备生成三视图',
-  record_story: '记下你说的',
-  draft_summary: '起草共创总结',
-  set_style: '调整风格',
-  set_backdrop_mode: '换背景的做法',
-  use_backdrop: '选用模板库里的背景',
-  redesign_backdrop: '放开选定的背景',
-  rename_backdrop: '给背景图改名',
-  draft_backdrop_prompt: '写背景提示词',
-  set_ratio: '设置比例',
-  draft_prompt: '写合成提示词',
-  resolve_prompt_sync: '核对手改的提示词',
-  request_approval: '准备批准卡片',
-  propose_retry: '准备补齐',
-  offer_picks: '准备几个方向',
-  set_image_model: '换生图模型',
-  note_feedback: '记下你的意见',
-  offer_export: '准备下载',
-  note_followup: '记下后续需求',
-  ask_confirm: '准备问你',
-  confirm_for_user: '替你点',
-  next_step: '推进到下一步',
-  show_step: '切换画布',
-  request_delete: '等你确认',
-};
-const doing = (name: string) => TOOL_DOING[name as ToolName] ?? name;
 
 function PhotoThumb({ assetId }: { assetId: string }) {
   const { ctx } = useWorkspace();
@@ -71,8 +42,7 @@ function ToolRecord({ part }: { part: AgentUIMessage['parts'][number] }) {
     );
   }
   const out = part.output as ToolOutput;
-  // 推进下一步的结果里带着整页内容（给小间看的），对话里只记推进到了哪一步
-  const text = name === 'next_step' && out.ok ? (out.changes?.[0] ?? out.message.split('\n')[0]) : out.message;
+  const text = recordText(name, out);
   return (
     <p className={`flex items-start gap-1.5 text-aux ${out.ok ? 'text-ink-2' : 'text-warn'}`}>
       <Icon name={out.ok ? 'check' : 'close'} className={`mt-[3px] size-3 [stroke-width:2] ${out.ok ? 'text-ok' : 'text-warn'}`} />
@@ -87,13 +57,15 @@ function SystemNote({ message }: { message: AgentUIMessage }) {
   const title = text.match(/^【([^】]+)】/)?.[1] ?? (message.metadata?.system === 'handoff' ? '交接' : '通知');
   return (
     <details className="self-stretch rounded-lg bg-canvas px-3 py-2 text-aux text-ink-2">
-      <summary className="cursor-pointer select-none text-muted hover:text-ink">{title} · 已告诉小间</summary>
+      <summary className="cursor-pointer select-none text-muted hover:text-ink">{title}</summary>
       <p className="mt-1.5 whitespace-pre-wrap">{text.replace(/^【[^】]+】/, '')}</p>
     </details>
   );
 }
 
-export function MessageView({ message, latest }: { message: AgentUIMessage; latest: boolean }) {
+// 加 memo：流式回复时 AI SDK 只替换正在写的那一条（其余消息还是原来的对象），旧消息不跟着每段文字重新渲染。
+// 不加时整个对话列表每段都重渲染一遍（开发模式实测约 40ms），回复期间滑动会掉帧
+export const MessageView = memo(function MessageView({ message, latest }: { message: AgentUIMessage; latest: boolean }) {
   if (message.role === 'user' && message.metadata?.system) return <SystemNote message={message} />;
   if (message.role === 'user') {
     return (
@@ -168,4 +140,4 @@ export function MessageView({ message, latest }: { message: AgentUIMessage; late
       {label && <span className="text-label text-faint">由 {label} 回复</span>}
     </div>
   );
-}
+});

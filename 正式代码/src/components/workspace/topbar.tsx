@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { stepsOf, type StepId } from '@/config/steps';
-import { mutateWork, removeWork } from '@/client/work-store';
+import { editWork, removeWork } from '@/client/work-store';
 import { workStatus, type StepState } from '@/domain/status';
 import { renameWork } from '@/domain/work';
 import { useConfirm } from '@/components/ui/dialog';
@@ -139,7 +139,7 @@ export function Topbar({ states }: { states: Record<StepId, StepState> }) {
           name="work-name"
           className="h-7 min-w-12 max-w-[26ch] rounded-md bg-transparent px-1.5 text-body font-medium text-ink [field-sizing:content] hover:bg-soft focus:bg-white focus:shadow-[inset_0_0_0_1px_var(--color-accent),0_0_0_3px_var(--color-accent-ring)] focus:outline-none"
           value={ctx.work.name}
-          onCommit={(v) => v.trim() && void mutateWork(workId, (c) => renameWork(c.work, v))}
+          onCommit={(v) => v.trim() && editWork(workId, (c) => renameWork(c.work, v))}
         />
         <StatusChip text={status.text} tone={status.tone} className="ml-1" />
       </nav>

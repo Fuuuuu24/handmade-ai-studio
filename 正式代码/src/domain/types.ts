@@ -77,7 +77,7 @@ export interface Backdrop {
   width: number;
   height: number;
   ratio: Ratio;
-  params: BackdropParams; // 生成时的背景五项
+  params: BackdropParams; // 生成时的背景各项
   prompt: string;
   imageModel: string;
   workId: Id; // 出自哪件作品
@@ -109,7 +109,7 @@ export interface BackdropRef {
 
 export type CoreInfoBasis = Record<CoreInfoKey, { value: string; unknown: boolean }>;
 
-// 背景提示词的依据（PRD AC-07.3）：背景五项、共创总结、品类和尺寸、生图模型；比例固定，不进依据
+// 背景提示词的依据（PRD AC-07.3）：背景各项、共创总结、品类和尺寸、生图模型；比例固定，不进依据
 export interface BackdropBasis {
   style: BackdropParams;
   summary: StorySummary | null;
@@ -122,9 +122,10 @@ export interface BackdropSnapshot extends BackdropBasis {
   count: number;
 }
 
-// 合成提示词的依据：三视图、核心信息、共创总结（没做共创时为空）、背景图、摆放三项、比例、生图模型
+// 合成提示词的依据：三视图、核心信息、共创总结（没做共创时为空）、背景图、摆放各项、特写用的细节照、比例、生图模型
 export interface SceneBasis {
   references: Id[]; // 三视图，按正面、侧面、背面
+  detailId?: Id | null; // 特写用的细节照（技术写法 15.6）；不是特写、没有细节照时为空。旧快照没有这一项，按空值算
   info: CoreInfoBasis;
   summary: StorySummary | null;
   backdropId: Id | null;
@@ -189,6 +190,7 @@ export interface Revision {
     ratio: Ratio;
     imageModel: string;
     prompt: PromptState<SceneBasis> | null;
+    detailId?: Id | null;
   };
 }
 
@@ -271,6 +273,7 @@ export interface Work {
   approvalCount: number;
   round: number; // 已发起的合成轮数
   costUSD: number; // 这件作品累计花费（对话＋生图），试用记录用
+  detailId?: Id | null; // 特写用哪张细节照（用户或小间选的）；没选时用最近传的一张（domain/closeup.ts）
   revision?: Revision; // 正在从某张结果修改；开始生成后清掉
   followups?: Followup[]; // 本期不支持、先记下的需求（如真人佩戴，AC-02.5）
   proposals?: Record<Id, 'accepted' | 'declined'>; // 小间提议卡片上用户的决定，按工具调用编号记

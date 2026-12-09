@@ -17,7 +17,7 @@ describe('合成依据（技术写法 13.5）', () => {
     expect(b.info.material).toEqual({ value: '黄铜镀金', unknown: false });
     expect(b.summary).toBeNull();
     expect(b).not.toHaveProperty('info.price');
-    expect(b.style).toEqual({ placement: '平铺', composition: '主体居中，留白多', bannedScene: '' });
+    expect(b.style).toEqual({ framing: '', placement: '平铺', composition: '主体居中，留白多', focus: '', fillLight: '', bannedScene: '' });
     expect(b.backdropId).toBe(BUILTIN);
   });
 
@@ -43,7 +43,7 @@ describe('背景依据（技术写法 13.4）', () => {
     const w = backdropPromptedWork();
     const b = backdropBasisOf(setStyle(setInfo(w, 'material', '纯银'), 'placement', '悬挂', 'user'));
     expect(b).toEqual({
-      style: { tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', props: '', bannedBackdrop: '' },
+      style: { tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', lightDir: '', props: '', bannedBackdrop: '' },
       summary: { express: '雨后青苔', feel: '安静', avoid: '太花' },
       info: { category: { value: '耳饰', unknown: false }, size: { value: '长 4.5cm', unknown: false } },
       imageModel: 'img-a',

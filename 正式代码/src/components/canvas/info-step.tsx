@@ -1,12 +1,13 @@
 'use client';
 
 import { INFO_CORE, INFO_FIELDS, INFO_KEYS, INFO_REQUIRED, type InfoKey } from '@/config/info';
-import { mutateWork } from '@/client/work-store';
+import { editWork, mutateWork } from '@/client/work-store';
 import { infoReady, pendingCore } from '@/domain/info';
 import type { Work } from '@/domain/types';
 import { acceptSuggestion, dismissSuggestion, markUnknown, removeFollowup, setInfo } from '@/domain/work';
 import { DraftInput, DraftTextarea } from '@/components/ui/draft-field';
 import { Icon } from '@/components/ui/icon';
+import { SavedCheckbox } from '@/components/ui/saved-checkbox';
 import { useWorkspace } from '@/components/workspace/context';
 import { NextStep, StepHead } from './canvas';
 import WarmTooltip from '@/components/bits/WarmTooltip/WarmTooltip';
@@ -17,7 +18,7 @@ function InfoRow({ k }: { k: InfoKey }) {
   const { ctx, workId } = useWorkspace();
   const field = ctx.work.info[k];
   // 逐条处理小间的建议时画布停在这一步（BC-002）；处理完由用户点「下一步」交接（技术写法 13.12）
-  const decide = (fn: (w: Work, key: InfoKey) => Work) => void mutateWork(workId, (c) => fn(c.work, k));
+  const decide = (fn: (w: Work, key: InfoKey) => Work) => editWork(workId, (c) => fn(c.work, k));
   const required = (INFO_REQUIRED as readonly InfoKey[]).includes(k);
   const missing = required && !field.value && !field.unknown;
   // 核心信息锁进了背景和合成的批准快照，生成中不能改；售价、目标顾客不影响生成，随时可改
@@ -28,7 +29,7 @@ function InfoRow({ k }: { k: InfoKey }) {
     value: field.unknown ? '' : field.value,
     placeholder: field.unknown ? '已标为未知' : INFO_FIELDS[k].placeholder,
     disabled: field.unknown || locked,
-    onCommit: (v: string) => void mutateWork(workId, (c) => setInfo(c.work, k, v)),
+    onCommit: (v: string) => editWork(workId, (c) => setInfo(c.work, k, v)),
     className: 'field',
   };
 
@@ -43,15 +44,16 @@ function InfoRow({ k }: { k: InfoKey }) {
         <div className="flex items-start gap-2">
           {k === 'keep' ? <DraftTextarea {...common} rows={2} /> : <DraftInput {...common} />}
           {required && (
-            <label className="mt-1.5 flex shrink-0 items-center gap-1 text-aux text-muted">
-              <input
-                type="checkbox"
+            <span className="mt-1.5 max-w-24 shrink-0">
+              <SavedCheckbox
+                className="flex items-center gap-1 text-aux text-muted"
                 checked={field.unknown}
                 disabled={locked}
-                onChange={(e) => void mutateWork(workId, (c) => markUnknown(c.work, k, e.target.checked))}
-              />
-              未知
-            </label>
+                onSave={(on) => mutateWork(workId, (c) => markUnknown(c.work, k, on))}
+              >
+                未知
+              </SavedCheckbox>
+            </span>
           )}
         </div>
         {field.suggestion && (
@@ -90,9 +92,8 @@ export function InfoStep() {
           <InfoRow key={k} k={k} />
         ))}
       </div>
-      <p className="mt-3 text-aux text-muted">改动品类、材料、尺寸或不能改的细节后，已经写好的提示词和批准需要重新确认。</p>
       <Followups />
-      <div className="max-w-[640px]">
+      <div className="mt-4 max-w-[640px]">
         <NextStep step="info" />
       </div>
     </div>
@@ -107,13 +108,13 @@ function Followups() {
   return (
     <section className="mt-8 flex max-w-[640px] flex-col gap-2">
       <h3 className="text-block font-semibold">记下的后续需求</h3>
-      <p className="text-aux text-muted">本期先不做，记下来给以后的版本参考；不会写进这次的提示词。</p>
+      <p className="text-aux text-muted">不会写进这次的提示词</p>
       <ul className="flex flex-col gap-1 text-body text-ink-2">
         {list.map((f) => (
           <li key={f.id} className="flex items-center gap-2">
             <span className="min-w-0 flex-1">{f.text}</span>
             <WarmTooltip content="删掉">
-              <button type="button" className="icon-btn !size-6" aria-label={`删掉「${f.text}」`} onClick={() => void mutateWork(workId, (c) => removeFollowup(c.work, f.id))}>
+              <button type="button" className="icon-btn !size-6" aria-label={`删掉「${f.text}」`} onClick={() => editWork(workId, (c) => removeFollowup(c.work, f.id))}>
                 <Icon name="close" className="size-3.5" />
               </button>
             </WarmTooltip>

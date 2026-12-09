@@ -79,7 +79,8 @@ function TemplateCard({ backdrop, saved, source, used, starting, onStart }: Card
             </WarmTooltip>
           )}
         </div>
-        {backdrop.params ? (
+        {/* 内置模板暂无参数时不显示（AC-06.1） */}
+        {backdrop.params && (
           <dl className="grid grid-cols-[52px_1fr] gap-x-2 gap-y-0.5 text-ink-2">
             {BACKDROP_KEYS.filter((k) => backdrop.params![k] || k === 'props').map((k) => (
               <div key={k} className="contents">
@@ -88,12 +89,10 @@ function TemplateCard({ backdrop, saved, source, used, starting, onStart }: Card
               </div>
             ))}
           </dl>
-        ) : (
-          <p className="text-muted">示意模板，无参数</p>
         )}
         <p className="text-muted">
           {source}
-          {saved?.savedAt ? ` · 沉淀于 ${fmtTime(saved.savedAt)}` : ''} · {used ? `${used} 件作品用过` : '还没被用过'}
+          {saved?.savedAt ? ` · 沉淀于 ${fmtTime(saved.savedAt)}` : ''} · {used ? `${used} 件作品用过` : '没用过'}
         </p>
         {problem && <p className="text-warn">{problem}</p>}
         <button type="button" className="btn btn-outline btn-sm mt-0.5 self-start" disabled={starting} onClick={onStart}>
@@ -143,7 +142,7 @@ export function TemplatesPage() {
   const grid = 'grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-4 gap-y-7';
 
   return (
-    <PageFrame title="模板库" intro="内置模板和你沉淀的背景图。套用后，新作品会放进同一个取景，店里的图看起来是一套。">
+    <PageFrame title="模板库">
       {problem && (
         <p role="alert" className="-mt-3 mb-4 text-aux text-bad">
           {problem}
@@ -172,10 +171,7 @@ export function TemplatesPage() {
         </section>
       )}
       <section className="flex flex-col gap-3.5">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-block font-semibold">内置模板</h2>
-          {saved.length === 0 && <span className="text-aux text-muted">自己生成的背景选定后可以沉淀进来，会列在内置模板上面</span>}
-        </div>
+        <h2 className="text-block font-semibold">内置模板</h2>
         <div className={grid}>
           {listedBuiltins().map((b) => {
             const ref = refOfBuiltin(b.id)!;

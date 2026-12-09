@@ -14,8 +14,9 @@ import { addUpload, confirmView, getSceneApproval, getWork, listAssets, listResu
 import type { ViewAngle } from '@/domain/types';
 import { newId } from '@/domain/util';
 import { refOfBackdrop } from '@/domain/backdrops';
-import { chooseBackdrop, reviseFrom, writePrompt } from '@/domain/work';
+import { chooseBackdrop, reviseFrom, setDetailId, setStyle, writePrompt } from '@/domain/work';
 import { backdrop, backdropPromptedWork, readyWork, task, viewTask } from '@/test/fixtures';
+import { sceneRefIds } from '@/domain/closeup';
 import { approveAndGenerate, approveAndGenerateBackdrop, generateViews, retrySlot } from './generation';
 import { loadContext, mutateWork } from './work-store';
 
@@ -137,6 +138,21 @@ describe('合成的参考图（AC-02.3a）', () => {
     ]);
   });
 
+  it('特写（技术写法 15.6）：第 1 张背景图，第 2 张选的那张细节照，后面是正面、侧面三视图；没有细节照时和全景一样', async () => {
+    const calls = stubServer();
+    const { workId } = await seedReady();
+    const older = await addUpload(workId, 'detail', img(90));
+    await addUpload(workId, 'detail', img(95));
+    await mutateWork(workId, (c) => setDetailId(setStyle(setStyle(c.work, 'framing', '特写', 'user'), 'focus', '扣头', 'user'), older.id));
+    await mutateWork(workId, (c) => writePrompt(c.work, 'scene', '特写扣头……', c.basis));
+    expect(await approveAndGenerate(workId)).toEqual({ ok: true, round: 1 });
+    await settle(workId);
+    const want = ['data:image/jpeg;base64,60', 'data:image/jpeg;base64,90', 'data:image/jpeg;base64,80', 'data:image/jpeg;base64,80'];
+    expect(calls.bodies.map((b) => b.images)).toEqual([want, want]);
+    expect(sceneRefIds({ references: ['f', 's', 'b'], detailId: null })).toEqual(['f', 's', 'b']);
+    expect(sceneRefIds({ references: ['f', 's', 'b'], detailId: 'd' })).toEqual(['d', 'f', 's']);
+  });
+
   it('从某张结果修改：新结果记为它的子版本，参考图仍是背景图和三视图（v0.6 取消房间参考）', async () => {
     const calls = stubServer();
     const { workId } = await seedReady();
@@ -231,7 +247,7 @@ describe('背景图（技术写法 13.4）', () => {
       [1, 0, null, '3:4'],
       [1, 1, null, '3:4'],
     ]);
-    expect(list[0].params).toEqual({ tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', props: '', bannedBackdrop: '' });
+    expect(list[0].params).toEqual({ tone: '雨后苔绿', background: '手工纸', light: '清冷晨光', lightDir: '', props: '', bannedBackdrop: '' });
     const saved = (await getWork(w.id))!;
     expect([saved.backdropRound, saved.backdropId, saved.round]).toEqual([1, null, 0]);
   });

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { resumeActiveTasks } from '@/client/generation';
+import { dismissSaveProblem, saveProblem, subscribeSaveProblem } from '@/client/save-problem';
 import { exportTrialRecord } from '@/client/trial';
 import { clearedPending, dbNotice, dismissCleared, subscribeDbNotice, type DbNotice } from '@/data/db';
 import { ConfirmProvider, Modal } from '@/components/ui/dialog';
@@ -84,6 +85,23 @@ function DbNoticeBar() {
   );
 }
 
+// 界面上的修改没存上（client/save-problem.ts，2026-12-09 S1）：一直留着，点「知道了」才收起
+function SaveProblemBar() {
+  const problem = useSyncExternalStore(subscribeSaveProblem, saveProblem, () => null);
+  if (!problem) return null;
+  return (
+    <div role="alert" className="flex items-center gap-3 bg-bad-bg px-5 py-2 text-aux text-bad">
+      <span className="min-w-0 flex-1">有内容没存上：{problem}。刷新页面后再试；一直这样的话，可能是浏览器存储满了</span>
+      <button type="button" className="mini-btn" onClick={() => location.reload()}>
+        刷新
+      </button>
+      <button type="button" className="mini-btn" onClick={dismissSaveProblem}>
+        知道了
+      </button>
+    </div>
+  );
+}
+
 // 图标栏（沿用 v2／v3）：收起 60px 只显示图标，悬停或键盘聚焦时展开到 196px、盖在内容上（宽度见 globals.css 的 --spacing-rail*）。
 // 作品、模板库、历史结果的内容区左边留够了展开后的宽度，不会被盖住（page-frame.tsx）；工作区左边是对话，展开时会盖住一点
 export function AppShell({ children }: { children: ReactNode }) {
@@ -125,6 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </aside>
             <main className="ml-rail flex h-full min-w-0 flex-col">
               <DbNoticeBar />
+              <SaveProblemBar />
               {resumeProblem && (
                 <p role="alert" className="bg-bad-bg px-5 py-2 text-aux text-bad">
                   {resumeProblem}（刷新页面再试）
@@ -133,22 +152,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               {children}
             </main>
           </div>
-          <Modal open={help} onClose={() => setHelp(false)} title="使用说明" sub="一间 · 手作影像工作台">
+          <Modal open={help} onClose={() => setHelp(false)} title="使用说明">
             <ul className="flex list-disc flex-col gap-1.5 pl-4 text-body leading-relaxed text-ink-2">
               <li>
-                <strong className="text-ink">和小间说话就能往下走。</strong>上传作品的正面、侧面、背面照片，说说它是什么、想要什么感觉；小间会整理商品信息、陪你聊背景、写提示词。右边画布显示同一份内容，可以直接改。
+                <strong className="text-ink">和小间说话就能往下走。</strong>右边画布显示同一份内容，也可以直接改。
               </li>
               <li>
-                <strong className="text-ink">先有背景，再放进饰品。</strong>三张照片各生成一张白底三视图，逐张对照确认；背景用模板库里的，或者自己生成两张选一张；最后用背景图和三视图合成两张主图。满意的背景可以沉淀进模板库，下一件作品直接套用。
+                <strong className="text-ink">先有背景，再放进饰品。</strong>三视图确认后，用背景图和三视图合成主图；满意的背景可以沉淀进模板库。
               </li>
               <li>
-                <strong className="text-ink">要你拍板的事，小间会先问你。</strong>商品信息、共创总结、三视图、选哪张背景和验收，都要你确认：自己在画布上点，或者在对话里回「同意」让小间替你点。三视图、背景图、主图只能你自己点按钮或滑动批准才生成；删除也要你在确认框里点。
+                <strong className="text-ink">要你拍板的事，小间会先问你。</strong>回「同意」它才替你点；生成和删除只能你自己点。
               </li>
               <li>
-                <strong className="text-ink">每张图分别看两件事：</strong>像不像实物、风格对不对，两项都满意才算完成，才能导出。
+                <strong className="text-ink">每张图看两件事：</strong>像不像实物、风格对不对，都满意才能导出。
               </li>
               <li>
-                <strong className="text-ink">数据只存在这台电脑的这个浏览器里。</strong>换电脑或换浏览器看不到；清除浏览器数据会丢失作品。照片和对话会发给模型服务（经 AIHubMix）用于生成。
+                <strong className="text-ink">数据只存在这个浏览器里。</strong>清除浏览器数据会丢失作品；照片和对话会发给模型服务（经 AIHubMix）。
               </li>
             </ul>
             <TrialExport />
@@ -184,7 +203,7 @@ function TrialExport() {
       >
         导出试用记录
       </button>
-      <span>（只有统计和匿名编号，不含照片和聊天内容）</span>
+      <span>（不含照片和聊天内容）</span>
       {state && <p className="w-full text-ink-2" role="status">{state}</p>}
     </div>
   );

@@ -3,12 +3,12 @@ import { BUDGET } from '@/config/budget';
 import { INFO_FIELDS, INFO_KEYS } from '@/config/info';
 import type { ChatModel } from '@/config/models';
 import { FLOW_NAMES, STEP_NAMES, stepsOf } from '@/config/steps';
-import { BACKDROP_KEYS, NO_PROPS, SCENE_KEYS, STYLE_LABELS, type StyleKey } from '@/config/style';
+import { BACKDROP_KEYS, STYLE_EMPTY, STYLE_LABELS, type StyleKey } from '@/config/style';
 import { ASSET_KINDS } from '@/config/upload';
 import { VIEW_NAMES } from '@/config/views';
 import { VERDICT_SHORT } from '@/config/verdict';
 import {
-  approvalReminders,
+  type ApprovalStatus,
   approvedPhase,
   backdropApprovalBlockers,
   backdropApprovalStatus,
@@ -18,12 +18,13 @@ import {
   sceneApprovalStatus,
   scenePromptStatus,
   scenePromptWriteBlocker,
-  type ApprovalStatus,
+  sceneReminders,
   type PromptStatus,
 } from '@/domain/approval';
 import { waitingAsk } from '@/domain/asks';
 import { activeUploads, angleStates } from '@/domain/assets';
 import { backdropCandidates, paramsText } from '@/domain/backdrops';
+import { closeupDetail, detailPhotos, isCloseup, shownSceneKeys } from '@/domain/closeup';
 import { changeText, diffFacts, factsOf } from '@/domain/handoff';
 import { lastSlotTask, roundResults, slotsOf, slotState } from '@/domain/generation';
 import { currentStep, stepStates, workStatus } from '@/domain/status';
@@ -150,7 +151,13 @@ export function stateSummary(i: SummaryInput): string {
   if (work.backdropMode === 'generate' || work.story.summaryState !== 'none') {
     const notes = work.story.notes.slice(-8);
     lines.push(notes.length ? `背景共创记录：${notes.map((n) => `[${KIND_TEXT[n.kind]}] ${n.text}`).join('；')}` : '背景共创记录：还没有');
-    if (work.story.noStory) lines.push('用户表示暂无明确故事');
+    if (work.story.noStory) {
+      lines.push(
+        notes.length
+          ? '用户表示暂无明确故事：没有能讲的经历或灵感来源，上面记下的要点照常用于总结和风格'
+          : '用户表示暂无明确故事，也还没记下主题、情绪：重点放在造型和材质上',
+      );
+    }
     const sum = work.story.summary;
     const sumState = { none: '还没有', draft: '草稿，待用户确认', confirmed: '用户已确认' }[work.story.summaryState];
     lines.push(sum ? `共创总结（${sumState}）：表达「${sum.express}」；感受「${sum.feel || '未写'}」；避免「${sum.avoid || '未写'}」` : `共创总结：${sumState}`);
@@ -193,13 +200,27 @@ export function stateSummary(i: SummaryInput): string {
 
   /* ---------- 摆放 ---------- */
   lines.push('摆放卡：');
-  for (const k of SCENE_KEYS) lines.push(styleLine(i, k));
+  for (const k of shownSceneKeys(work.style.framing.value)) lines.push(styleLine(i, k));
+  // 特写用哪张细节照（技术写法 15.6）：没选时默认最近传的一张；没有细节照只提醒、不挡批准
+  const detail = closeupDetail(work, i.assets);
+  if (isCloseup(work)) {
+    const photos = detailPhotos(i.assets, work.id);
+    lines.push(
+      detail
+        ? `特写用的细节照：${detail.id}（${work.detailId === detail.id ? '已选定' : '没选，默认最近传的一张'}）；这件作品的细节照：${photos.map((a) => a.id).join('、')}（换一张用 pick_detail_photo；对不上特写部位就请用户补一张）`
+        : '特写用的细节照：还没有。参考图只能用三视图，扣头这类小结构容易编出来；请用户在「商品」补一张这个部位的细节照（不挡批准）',
+    );
+  }
   lines.push(`合成比例：${work.ratio}（只有这个比例可选；三视图 1:1、背景 3:4 由系统固定）；生图模型：${i.imageModelLabel}（三视图、背景、合成都用它）`);
   lines.push(`合成提示词：${promptText(scenePromptStatus(work, i.basis), '合成提示词')}`);
   const sceneWait = scenePromptWriteBlocker(i);
   if (sceneWait) lines.push(`写合成提示词前：${sceneWait.text}；现在用 draft_prompt 会被拒绝`);
   if (work.prompt?.text) lines.push(`合成提示词原文：${work.prompt.text}`);
-  lines.push('合成参考图：第 1 张是选定的背景图，第 2—4 张是正面、侧面、背面三视图；原图和细节照不进合成');
+  lines.push(
+    detail
+      ? '合成参考图（特写）：第 1 张是选定的背景图，第 2 张是特写用的细节照，第 3—4 张是正面、侧面三视图；其他原图不进合成'
+      : '合成参考图：第 1 张是选定的背景图，第 2—4 张是正面、侧面、背面三视图；原图和细节照不进合成',
+  );
 
   const st = sceneApprovalStatus(i);
   const phase = approvedPhase(i.approval, st, busy.scene);
@@ -213,8 +234,8 @@ export function stateSummary(i: SummaryInput): string {
   if (phase !== 'generating' && phase !== 'unused') {
     const bs = sceneApprovalBlockers(i);
     lines.push(`合成批准前还缺：${bs.length ? bs.map((b) => b.text).join('；') : '无，可以请用户批准（request_approval，kind=scene）'}`);
-    const reminders = approvalReminders(work);
-    if (reminders.length) lines.push(`批准前提醒（不挡批准）：${reminders.map((b) => b.text).join('；')}；请用户处理（在「信息」里接受或忽略，或你问过、他同意后代点）`);
+    const reminders = sceneReminders(i);
+    if (reminders.length) lines.push(`批准前提醒（不挡批准）：${reminders.map((b) => b.text).join('；')}；请用户处理（信息建议在「信息」里接受或忽略，或你问过、他同意后代点；细节照请用户在「商品」补）`);
   }
 
   /* ---------- 出图 ---------- */
@@ -250,5 +271,5 @@ export function stateSummary(i: SummaryInput): string {
 function styleLine(i: SummaryInput, k: StyleKey): string {
   const v = i.work.style[k];
   const source = v.source === 'said' && v.quote ? `用户说的「${v.quote}」` : SOURCE_TEXT[v.source];
-  return `- ${STYLE_LABELS[k]}：${v.value ? `${v.value}（${source}）` : k === 'props' ? `未定（不写就是${NO_PROPS}）` : '未定'}`;
+  return `- ${STYLE_LABELS[k]}：${v.value ? `${v.value}（${source}）` : STYLE_EMPTY[k] ? `未定（选填，不写就是${STYLE_EMPTY[k]}）` : '未定'}`;
 }

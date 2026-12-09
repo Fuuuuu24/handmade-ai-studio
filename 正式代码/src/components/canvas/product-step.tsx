@@ -39,7 +39,7 @@ function Photo({ asset, locked, kindSelect = false }: { asset: Asset; locked: bo
         {low && <span className="chip chip-warn absolute left-2 top-2">尺寸偏小</span>}
       </div>
       <figcaption className="flex items-center gap-1 text-aux text-ink-2">
-        {kindSelect ? (
+        {kindSelect && (
           <GlideSelect
             ariaLabel="照片类型"
             size="sm"
@@ -49,12 +49,8 @@ function Photo({ asset, locked, kindSelect = false }: { asset: Asset; locked: bo
             disabled={locked}
             onChange={(v) => void setPhotoKind(asset, v as AssetKind)}
           />
-        ) : (
-          <span className="text-label tabular-nums text-muted">
-            {asset.width}×{asset.height}
-          </span>
         )}
-        <WarmTooltip content="换一张更清楚的（原图记录保留）">
+        <WarmTooltip content="替换">
           <button type="button" className="icon-btn ml-auto" aria-label={`替换${name}`} disabled={locked} onClick={() => replaceRef.current?.click()}>
             <Icon name="retry" />
           </button>
@@ -78,7 +74,7 @@ function Photo({ asset, locked, kindSelect = false }: { asset: Asset; locked: bo
             setNote(r.ok ? (r.notes[0] ?? null) : `没有替换：${r.reason}`);
           }}
         />
-        <WarmTooltip content="不再使用这张照片（原图记录保留）">
+        <WarmTooltip content="不再使用">
           <button
             type="button"
             className="icon-btn"
@@ -122,11 +118,11 @@ function ViewCompare({
   const frame = 'grid h-[min(60vh,600px)] grid-cols-1 grid-rows-1 place-items-center overflow-hidden rounded-lg bg-soft';
   const view = state.view;
   return (
-    <Modal open={open} onClose={onClose} wide title={`对照${name}三视图`} sub="看镂空、细链、透明部分、轮廓和数量有没有走样，有没有被裁掉">
+    <Modal open={open} onClose={onClose} wide title={`对照${name}三视图`} sub="看轮廓、数量、镂空和透明部分有没有走样">
       <div className="grid grid-cols-2 gap-4">
         {[
           [a, `${name}原图`, state.photo],
-          [b, `${name}三视图（生图模型重画，可能改动细节）`, view],
+          [b, `${name}三视图`, view],
         ].map(([url, label, asset]) => (
           <figure key={label as string} className="m-0 flex flex-col gap-1.5">
             <div className={frame}>
@@ -161,7 +157,7 @@ function ViewCompare({
           </button>
         )}
         {view?.confirmed && (
-          <button type="button" className="btn btn-outline btn-sm" disabled={locked} title={locked ? '正在合成，等这一轮结束再改' : '取消后要重新确认，才能合成'} onClick={() => void unconfirmView(view)}>
+          <button type="button" className="btn btn-outline btn-sm" disabled={locked} title={locked ? '正在合成，等这一轮结束再改' : undefined} onClick={() => void unconfirmView(view)}>
             取消确认
           </button>
         )}
@@ -169,7 +165,6 @@ function ViewCompare({
           重做这张
         </button>
         {redoProblem && <span className="text-aux text-warn">{redoProblem}</span>}
-        <span className="ml-auto text-label text-muted">还原度最后按原图验收；这里先看三视图能不能用</span>
       </div>
     </Modal>
   );
@@ -298,7 +293,7 @@ export function GenerateViewsButton({ size = 'md' }: { size?: 'sm' | 'md' }) {
         type="button"
         className={`btn btn-primary ${size === 'sm' ? 'btn-sm' : ''}`}
         disabled={!check.ok}
-        title="按每个角度的照片生成一张白底图，每张要花一张图的钱"
+        title="每张要花一张图的钱"
         onClick={async () => {
           setProblem(null);
           const r = await generateViews(workId);
@@ -307,7 +302,7 @@ export function GenerateViewsButton({ size = 'md' }: { size?: 'sm' | 'md' }) {
       >
         {generating ? '三视图生成中…' : '生成三视图'}
       </button>
-      <span className="text-aux text-muted">{check.ok ? `生成 ${todo.length} 张白底图（${todo.map((a) => VIEW_NAMES[a]).join('、')}），出来后逐张对照确认` : check.reason}</span>
+      <span className="text-aux text-muted">{check.ok ? `${todo.length} 张白底图` : check.reason}</span>
       {problem && <span className="text-aux text-warn">{problem}</span>}
     </div>
   );
@@ -328,9 +323,8 @@ export function ProductStep() {
   return (
     <div className="flex max-w-[720px] flex-col gap-6">
       <StepHead step="product">
-        <span className={confirmed === 3 ? 'chip chip-ok' : 'chip chip-warn'}>三视图 {confirmed}/3 已确认</span>
+        <span className={confirmed === 3 ? 'chip chip-ok' : 'chip chip-warn'}>三视图 {confirmed}/3</span>
       </StepHead>
-      <p className="-mt-4 text-aux text-muted">正面、侧面、背面三张照片都要有；每张生成一张白底三视图，对照原图确认后用于合成。看不清的部分小间不会去猜，建议补拍。</p>
       <div className="grid grid-cols-[repeat(3,minmax(0,196px))] gap-5">
         {VIEW_ANGLES.map((a) => (
           <AngleColumn key={a} angle={a} locked={locked} />
@@ -343,7 +337,7 @@ export function ProductStep() {
           <h3 id="extra-photos" className="text-block font-semibold">
             细节照和未分类
           </h3>
-          <span className="text-aux text-muted">细节照只给小间看，帮它理解商品，不进合成；首页和对话里传的照片先放这里，选好类型</span>
+          <span className="text-aux text-muted">细节照在特写时用，其余只给小间参考</span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,148px))] gap-4">
           {extra.map((a) => (

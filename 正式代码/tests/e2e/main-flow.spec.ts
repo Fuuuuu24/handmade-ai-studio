@@ -107,10 +107,10 @@ test.describe('商品：正面、侧面、背面和三视图（PRD FR-02、4.3�
     await expect(canvas(page).getByText('还缺正面、侧面、背面照片，三张都有才能生成三视图')).toBeVisible();
 
     await uploadAngles(page);
-    await expect(canvas(page).getByText('生成 3 张白底图（正面、侧面、背面），出来后逐张对照确认')).toBeVisible();
+    await expect(canvas(page).getByText('3 张白底图', { exact: true })).toBeVisible();
     await canvas(page).getByRole('button', { name: '生成三视图' }).click();
     for (const name of ANGLES) await confirmView(page, name);
-    await expect(canvas(page).getByText('三视图 3/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 3/3', { exact: true })).toBeVisible();
     await expect(step(page, '商品')).toHaveAccessibleName(/完成/);
     await page.screenshot({ path: info.outputPath('product-confirmed.png') });
 
@@ -118,10 +118,10 @@ test.describe('商品：正面、侧面、背面和三视图（PRD FR-02、4.3�
     await angle(page, '侧面').getByRole('button', { name: '重做' }).click();
     await expect(angle(page, '侧面').getByText('重做中…')).toBeVisible();
     await expect(angle(page, '侧面').getByText('待确认')).toBeVisible({ timeout: 60_000 });
-    await expect(canvas(page).getByText('三视图 2/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 2/3', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('ask-partial.png') });
     await confirmView(page, '侧面');
-    await expect(canvas(page).getByText('三视图 3/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 3/3', { exact: true })).toBeVisible();
   });
 
   test('小间只能提议生成三视图：缺照片时拒绝；卡片上点了才生成（PRD 4.2 第 1 条）', async ({ page }) => {
@@ -206,7 +206,7 @@ test.describe('背景与模板库（PRD FR-04、FR-06，技术写法 13.4）', (
     await expect(canvas(page).getByRole('heading', { name: '背景', level: 2 })).toBeVisible();
     await expect(step(page, '背景')).toHaveAccessibleName(/完成/);
     // 选定后背景风格只读，以背景图为准；可以重新设计
-    await expect(canvas(page).getByText('以选定的背景图为准；想改就重新设计背景')).toBeVisible();
+    await expect(canvas(page).getByText('以选定的背景图为准', { exact: true })).toBeVisible();
     await expect(canvas(page).getByRole('button', { name: '重新设计背景' })).toBeVisible();
     await canvas(page).getByRole('textbox', { name: '背景图的名字' }).fill('苔绿晨光');
     await canvas(page).getByRole('button', { name: '沉淀进模板库' }).click();
@@ -253,10 +253,10 @@ test.describe('背景与模板库（PRD FR-04、FR-06，技术写法 13.4）', (
   test('小间只能选模板库里的背景图（use_backdrop）', async ({ page }) => {
     await startHome(page);
     await say(page, '用雨后那张背景吧【测试：用模板】');
-    await expect(chat(page).getByText('已选用背景图「雨后清晨」（内置模板，暂无参数）；背景做法换成了「用模板库里的」')).toBeVisible();
+    await expect(chat(page).getByText('选用模板库里的背景：背景图「雨后清晨」')).toBeVisible();
     await step(page, '背景').click();
     await expect(canvas(page).getByRole('button', { name: '用模板库里的' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(canvas(page).getByText('示意模板，无参数').first()).toBeVisible();
+    await expect(canvas(page).getByText('雨后清晨').first()).toBeVisible();
   });
 });
 
@@ -326,8 +326,8 @@ test.describe('摆放与合成（PRD FR-07—FR-10，技术写法 13.5）', () =
     await expect(canvas(page).getByText(/正在修改第 1 轮候选 1/)).toBeVisible();
 
     // 生成完成和两项验收都告诉了小间（AC-11.3a、AC-11.3c）
-    await expect(chat(page).getByText('通知：候选 · 已告诉小间').first()).toBeVisible({ timeout: 30_000 });
-    await expect(chat(page).getByText('通知：验收 · 已告诉小间').first()).toBeVisible({ timeout: 30_000 });
+    await expect(chat(page).getByText('通知：候选', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(chat(page).getByText('通知：验收', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   });
 
   test('部分失败：成功的那张保留，失败的可以补齐（AC-08.5）', async ({ page }) => {
@@ -392,7 +392,7 @@ test.describe('小间跟上画布（PRD AC-11.3a—c，技术写法 13.12）', (
     await expect(canvas(page).getByText('正面、侧面、背面的三视图还没确认')).toBeVisible();
 
     await canvas(page).getByRole('button', { name: '生成三视图' }).click();
-    await expect(chat(page).getByText('通知：三视图 · 已告诉小间')).toBeVisible({ timeout: 60_000 });
+    await expect(chat(page).getByText('通知：三视图', { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(chat(page).getByText(/我理解的现状：收到「三视图」的通知/)).toBeVisible();
     for (const name of ANGLES) await confirmView(page, name);
     await expect(step(page, '商品')).toHaveAccessibleName(/完成/);
@@ -400,7 +400,7 @@ test.describe('小间跟上画布（PRD AC-11.3a—c，技术写法 13.12）', (
 
     await canvas(page).getByRole('button', { name: '下一步：信息' }).click();
     await expect(canvas(page).getByRole('heading', { name: '信息', level: 2 })).toBeVisible();
-    const note = chat(page).getByText('交接：商品 · 已告诉小间');
+    const note = chat(page).getByText('交接：商品', { exact: true });
     await expect(note).toBeVisible({ timeout: 30_000 });
     await expect(chat(page).getByText(/我理解的现状：收到「商品」的交接/)).toBeVisible();
     // 小卡片展开能看到交接的内容
@@ -419,7 +419,7 @@ test.describe('流程二（PRD 5.2）', () => {
     await step(page, '背景').click();
     await canvas(page).getByRole('button', { name: '下一步：商品' }).click();
     await expect(canvas(page).getByRole('heading', { name: '商品', level: 2 })).toBeVisible();
-    await expect(chat(page).getByText('交接：背景 · 已告诉小间')).toBeVisible({ timeout: 30_000 });
+    await expect(chat(page).getByText('交接：背景', { exact: true })).toBeVisible({ timeout: 30_000 });
 
     await uploadAngles(page);
     await canvas(page).getByRole('button', { name: '生成三视图' }).click();
@@ -450,13 +450,13 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     await startHome(page);
     await uploadAngles(page);
     await canvas(page).getByRole('button', { name: '生成三视图' }).click();
-    await expect(chat(page).getByText('通知：三视图 · 已告诉小间')).toBeVisible({ timeout: 60_000 });
+    await expect(chat(page).getByText('通知：三视图', { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(chat(page).getByText(/我理解的现状：收到「三视图」的通知/)).toBeVisible();
 
     // 用户先开口也要先问：卡片列出三样，还没代点
     await say(page, '帮我把三视图确认了【测试：问三视图】');
-    await expect(askCard(page).getByText('侧面三视图可以用')).toBeVisible();
-    await expect(canvas(page).getByText('三视图 0/3 已确认')).toBeVisible();
+    await expect(askCard(page).getByText('侧面三视图可以用', { exact: true })).toBeVisible();
+    await expect(canvas(page).getByText('三视图 0/3', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('ask-card.png') });
     // 卡片上的「对照」打开和商品画布同一个对照弹窗
     await askCard(page).getByRole('button', { name: '对照' }).first().click();
@@ -466,13 +466,13 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     // 只同意一部分：只点那几样，卡片写明引用的原话
     await say(page, '正面和背面可以，侧面我再看看【测试：部分同意】');
     await expect(chat(page).getByText('替你点了：正面三视图可以用；背面三视图可以用（你说「正面和背面可以」）；其余 1 样没点')).toBeVisible();
-    await expect(canvas(page).getByText('三视图 2/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 2/3', { exact: true })).toBeVisible();
 
     // 再问侧面，点卡片上的「同意」（等于打这两个字发出去）
     await say(page, '侧面也看过了【测试：问侧面】');
     await askCard(page).getByRole('button', { name: '同意' }).click();
     await expect(chat(page).getByText('替你点了：侧面三视图可以用（你说「同意」）')).toBeVisible();
-    await expect(canvas(page).getByText('三视图 3/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 3/3', { exact: true })).toBeVisible();
 
     // 点错了能取消确认，不用花钱重做（技术写法 14.11 第 4 条）
     await step(page, '商品').click();
@@ -482,13 +482,13 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     await dialog.getByRole('button', { name: '取消确认' }).click();
     await expect(dialog.getByRole('button', { name: '可以用' })).toBeVisible();
     await dialog.getByRole('button', { name: '可以用' }).click();
-    await expect(canvas(page).getByText('三视图 3/3 已确认')).toBeVisible();
+    await expect(canvas(page).getByText('三视图 3/3', { exact: true })).toBeVisible();
 
     // 小间推进下一步：画布切到信息，不发交接消息（技术写法 14.7）
     await say(page, '这一步好了【测试：推进商品】');
     await expect(canvas(page).getByRole('heading', { name: '信息', level: 2 })).toBeVisible();
     await expect(chat(page).getByText('推进到「信息」')).toBeVisible();
-    await expect(chat(page).getByText('交接：商品 · 已告诉小间')).toHaveCount(0);
+    await expect(chat(page).getByText('交接：商品', { exact: true })).toHaveCount(0);
   });
 
   test('信息建议问过再代点；背景候选选定并沉淀；小间发起从模板库删除，取消和确认各一次', async ({ page }, info) => {
@@ -500,10 +500,10 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     await expect(step(page, '信息')).toHaveAccessibleName(/完成/);
 
     await generateBackdropRound(page);
-    await expect(chat(page).getByText('通知：背景图 · 已告诉小间')).toBeVisible({ timeout: 60_000 });
+    await expect(chat(page).getByText('通知：背景图', { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(chat(page).getByText(/我理解的现状：收到「背景图」的通知/)).toBeVisible();
     await say(page, '用第一张，存进模板库【测试：问选背景】');
-    await expect(askCard(page).getByText('图里不能有饰品，请先看一眼')).toBeVisible();
+    await expect(askCard(page).getByText('图里不能有饰品', { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('ask-backdrop.png') });
     await askCard(page).getByRole('button', { name: '同意' }).click();
     await expect(chat(page).getByText(/替你点了：用第 1 轮背景 1；第 1 轮背景 1 沉淀进模板库，起名「苔绿晨光」/)).toBeVisible();
@@ -519,8 +519,210 @@ test.describe('小间的操作权限（技术写法 14）', () => {
     await expect(chat(page).getByText('用户取消了，「苔绿晨光」还在模板库里')).toBeVisible();
     await say(page, '还是删掉吧【测试：删背景】', { settle: false });
     await confirmBox.getByRole('button', { name: '删除' }).click();
-    await expect(chat(page).getByText('用户确认了，「苔绿晨光」已从模板库删除；已经选了它的作品照常可用')).toBeVisible();
+    await expect(chat(page).getByText('删除背景图「苔绿晨光」', { exact: true })).toBeVisible();
     await step(page, '背景').click();
     await expect(canvas(page).getByText('已从模板库删除')).toBeVisible();
   });
 });
+
+// 本地数据库里这件作品现在存的值（不经界面），用来确认勾选真的存进去了
+type StoredWork = { story: { noStory: boolean; notes: { text: string }[] }; info: Record<string, { unknown: boolean }>; style: Record<string, { value: string }>; detailId?: string };
+async function storedWork(page: Page): Promise<StoredWork> {
+  const id = page.url().match(/(work_[^/?#]+)/)![1];
+  return page.evaluate(
+    (id) =>
+      new Promise<StoredWork>((resolve, reject) => {
+        const req = indexedDB.open('yijian');
+        req.onsuccess = () => {
+          const db = req.result;
+          const get = db.transaction('works').objectStore('works').get(id);
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+          get.onerror = () => reject(get.error);
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    id,
+  );
+}
+
+const BACKDROP_PROMPT = '一张不含任何饰品和文字的电商主图背景：苔绿手工纸，清冷晨光从左上方斜照，画面中下方留出放耳饰的位置。';
+
+test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 ①④⑤⑥、S3）', () => {
+  test('「暂无明确故事」和「未知」点了就存：空记录、有主题记录、连续快点、刷新后保持，小间记下的同步到画布', async ({ page }) => {
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    const noStory = canvas(page).getByRole('checkbox', { name: '暂无明确故事' });
+
+    // 空记录时勾上、取消
+    await noStory.check();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(true);
+    await noStory.uncheck();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+
+    // 有主题记录时勾上，主题记录保留；连续快点三下以最后一下为准
+    await say(page, '灵感是雨后的石阶【测试：记录】');
+    await step(page, '背景').click();
+    await expect(canvas(page).getByText('雨后石阶上的蝴蝶结')).toBeVisible();
+    await noStory.check();
+    await noStory.click();
+    await noStory.click();
+    await noStory.click();
+    await expect(noStory).not.toBeChecked();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+    await noStory.check();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(true);
+    await page.reload();
+    await step(page, '背景').click();
+    await expect(noStory).toBeChecked();
+    await expect(canvas(page).getByText('雨后石阶上的蝴蝶结')).toBeVisible();
+
+    // 取消后由小间记下「暂无明确故事」：画布跟着勾上，之前的主题还在
+    await noStory.uncheck();
+    await expect.poll(async () => (await storedWork(page)).story.noStory).toBe(false);
+    await say(page, '其实没什么特别的经历【测试：暂无故事】');
+    await step(page, '背景').click();
+    await expect(noStory).toBeChecked();
+    expect((await storedWork(page)).story.notes.map((n) => n.text)).toEqual(['雨后石阶上的蝴蝶结', '暂时没有能讲的经历']);
+
+    // 信息：核心字段的「未知」
+    await step(page, '信息').click();
+    const unknown = canvas(page).getByRole('checkbox', { name: '未知' }).first();
+    await unknown.check();
+    await expect(canvas(page).getByRole('textbox', { name: /^品类/ })).toBeDisabled();
+    await expect.poll(async () => (await storedWork(page)).info.category.unknown).toBe(true);
+    await page.reload();
+    await step(page, '信息').click();
+    await expect(unknown).toBeChecked();
+    await unknown.uncheck();
+    await expect(canvas(page).getByRole('textbox', { name: /^品类/ })).toBeEnabled();
+    await expect.poll(async () => (await storedWork(page)).info.category.unknown).toBe(false);
+  });
+
+  test('提示词卡：批准滑块在标题行、还缺紧贴标题；一键复制；长提示词限高在框里滚动；画布上的方案卡不再重复风格项', async ({ page, context }, info) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    await say(page, '就按你推荐的来【测试：背景风格】【测试：背景提示词】【测试：批准背景】');
+    await step(page, '背景').click();
+
+    const card = canvas(page).getByRole('region', { name: '背景提示词' });
+    const title = card.getByRole('heading', { name: '背景提示词' });
+    const slider = card.getByRole('slider', { name: /滑动批准并生成两张背景/ });
+    const box = card.getByRole('textbox', { name: '完整背景提示词' });
+    await expect(slider).toBeVisible();
+    await expect(canvas(page).getByRole('slider')).toHaveCount(1); // 原来卡片下面那个不在了
+    const [t, s] = [(await title.boundingBox())!, (await slider.boundingBox())!];
+    expect(Math.abs(t.y + t.height / 2 - (s.y + s.height / 2))).toBeLessThan(12); // 和标题在同一行
+    const missing = card.getByText('还缺：共创总结还没确认');
+    await expect(missing).toBeVisible();
+    expect((await missing.boundingBox())!.y).toBeLessThan((await box.boundingBox())!.y); // 还缺在输入框上面
+    await card.screenshot({ path: info.outputPath('backdrop-prompt-card.png') });
+
+    // 一键复制
+    await card.getByRole('button', { name: '复制背景提示词' }).click();
+    await expect(page.getByText('已复制背景提示词')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(BACKDROP_PROMPT);
+
+    // 长提示词：输入框最高约 10 行，超出在框里滚动
+    await box.fill(BACKDROP_PROMPT.repeat(40)); // 各平台字体宽度不同（CI 是 Linux），写长一点，保证明显超过 10 行
+    const h = (await box.boundingBox())!.height;
+    expect(h).toBeGreaterThan(150);
+    expect(h).toBeLessThanOrEqual(230);
+    expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 2000 });
+    await canvas(page).screenshot({ path: info.outputPath('backdrop-step-long-prompt.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await box.press('Escape');
+
+    // 画布上的背景方案卡不再重复背景风格各项；对话里的批准卡片照旧列全
+    const plan = canvas(page).getByRole('heading', { name: '背景方案' }).locator('xpath=ancestor::section[1]');
+    await expect(plan.getByText('固定', { exact: true })).toBeVisible();
+    await expect(plan.getByText('色调', { exact: true })).toHaveCount(0);
+    const chatCard = chat(page).getByText('确认这版背景方案').locator('xpath=ancestor::div[contains(@class,"rounded-[14px]")]');
+    await expect(chatCard.getByText('色调', { exact: true })).toBeVisible();
+
+    // 摆放：合成提示词的滑块也在标题行；合成方案卡不再重复摆放卡的几项
+    await step(page, '摆放').click();
+    await expect(canvas(page).getByRole('region', { name: '合成提示词' }).getByRole('slider', { name: /滑动批准并生成两张/ })).toBeVisible();
+    const scenePlan = canvas(page).getByRole('heading', { name: '合成方案' }).locator('xpath=ancestor::section[1]');
+    await expect(scenePlan.getByText('保真', { exact: true })).toBeVisible();
+    await expect(scenePlan.getByText('构图', { exact: true })).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 1400 });
+    await canvas(page).screenshot({ path: info.outputPath('placement-step.png') });
+  });
+
+  test('光位和商品补光（②，技术写法 15.5）：背景风格里选光位、摆放卡里选商品补光，都存进去；改了光位，背景提示词标为可能过期', async ({ page }) => {
+    await startHome(page);
+    await step(page, '背景').click();
+    await canvas(page).getByRole('button', { name: '自己生成' }).click();
+    await say(page, '就按你推荐的来【测试：背景风格】【测试：背景提示词】');
+    await step(page, '背景').click();
+    const card = canvas(page).getByRole('region', { name: '背景提示词' });
+    await expect(card.getByText('有效', { exact: true })).toBeVisible();
+
+    const dir = canvas(page).getByRole('group', { name: '光位' });
+    await expect(dir.getByRole('button')).toHaveText(['左侧光', '右侧光', '正面光']);
+    await dir.getByRole('button', { name: '左侧光' }).click();
+    await expect(dir.getByRole('button', { name: '左侧光' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await storedWork(page)).style.lightDir.value).toBe('左侧光');
+    await expect(card.getByText('可能过期', { exact: true })).toBeVisible();
+    await expect(card.getByText(/背景提示词写完后改了：光位/)).toBeVisible();
+
+    await step(page, '摆放').click();
+    const fill = canvas(page).getByRole('group', { name: '商品补光' });
+    await fill.getByRole('button', { name: '正面柔和补光' }).click();
+    await expect(fill.getByRole('button', { name: '正面柔和补光' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await storedWork(page)).style.fillLight.value).toBe('正面柔和补光');
+  });
+
+  test('细节特写（③第一段，技术写法 15.6）：景别选特写才出现特写部位和细节照；自己写的景别也认；没写部位挡批准，没细节照只提醒；补了细节照自动用上', async ({ page }, info) => {
+    await startHome(page);
+    await step(page, '摆放').click();
+    const framing = canvas(page).getByRole('group', { name: '景别' });
+    await expect(framing.getByRole('button')).toHaveText(['全景', '特写']);
+    await expect(canvas(page).getByRole('group', { name: '特写部位' })).toHaveCount(0);
+
+    await framing.getByRole('button', { name: '特写' }).click();
+    const focus = canvas(page).getByRole('group', { name: '特写部位' });
+    await expect(focus).toBeVisible();
+    await expect(canvas(page).getByRole('button', { name: '去商品补一张' })).toBeVisible();
+    const card = canvas(page).getByRole('region', { name: '合成提示词' });
+    await expect(card.getByText('还缺：景别是特写，还没写特写部位')).toBeVisible();
+    await expect(card.getByText(/提醒：特写还没有细节照/)).toBeVisible();
+    await focus.getByRole('button', { name: '扣头' }).click();
+    await expect(card.getByText('还缺：景别是特写，还没写特写部位')).toHaveCount(0);
+
+    // 景别自己写：「中景」不算特写，特写部位收起来；写「半身特写」又算，之前写的部位还在
+    const own = canvas(page).getByRole('textbox', { name: '景别' });
+    await own.fill('中景，从侧上方看');
+    await own.press('Enter');
+    await expect.poll(async () => (await storedWork(page)).style.framing.value).toBe('中景，从侧上方看');
+    await expect(focus).toHaveCount(0);
+    await own.fill('半身特写');
+    await own.press('Enter');
+    await expect(focus.getByRole('button', { name: '扣头' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 补一张细节照：自动用上，提醒消失
+    await canvas(page).getByRole('button', { name: '去商品补一张' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await canvas(page).getByRole('button', { name: '加细节照' }).click();
+    await (await chooser).setFiles({ name: 'detail.jpg', mimeType: 'image/jpeg', buffer: await testPhoto(page) });
+    await step(page, '摆放').click();
+    const detail = canvas(page).getByRole('group', { name: '细节照' });
+    await expect(detail.getByRole('button', { name: '细节照 1' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.getByText(/提醒：特写还没有细节照/)).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 1500 });
+    await canvas(page).screenshot({ path: info.outputPath('closeup-placement.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 小间也能设特写、选细节照（设置，直接生效）
+    await say(page, '【测试：选细节照】');
+    await expect.poll(async () => (await storedWork(page)).detailId ?? '').toMatch(/^asset_/);
+  });
+});
+

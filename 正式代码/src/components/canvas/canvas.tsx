@@ -74,7 +74,7 @@ export function NextStep({ step }: { step: HandoffStep }) {
       >
         下一步：{STEP_NAMES[next]}
       </button>
-      <span className="text-aux text-muted">{reason ?? '小间会先说说它对这一页的理解，再说接下来做什么'}</span>
+      {reason && <span className="text-aux text-muted">{reason}</span>}
       {problem && (
         <span role="alert" className="text-aux text-bad">
           {problem}

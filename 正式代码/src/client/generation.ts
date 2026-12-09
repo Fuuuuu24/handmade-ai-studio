@@ -19,6 +19,7 @@ import {
 import { backdropApprovalStatus, sceneApprovalStatus } from '@/domain/approval';
 import { anglesToGenerate, viewCheck, viewSources, viewTasksOf } from '@/domain/assets';
 import { lastSlotTask, retryCheck, slotsOf } from '@/domain/generation';
+import { sceneRefIds } from '@/domain/closeup';
 import type { Approval, Backdrop, BackdropApproval, Id, Result, SceneApproval, Task, TaskKind, WorkState } from '@/domain/types';
 import { newId } from '@/domain/util';
 import { addCost, approveBackdrop, approveScene, startBackdropRound, startSceneRound, type ApproveResult, type RoundResult } from '@/domain/work';
@@ -122,7 +123,7 @@ const backdropRequest = (approval: BackdropApproval): ImageRequest => ({
   images: async () => [],
 });
 
-// 合成参考图固定为 1 张背景图＋3 张三视图（AC-02.3a）；原图和细节照不进合成。各张图的用途由小间写进提示词
+// 合成参考图：背景图在前，其余按 sceneRefIds（domain/closeup.ts，技术写法 15.6）；其他原图不进合成。各张图的用途由小间写进提示词
 async function backdropReference(id: Id | null): Promise<string> {
   const ref = await resolveBackdrop(id);
   if (!ref) throw new Error('批准时选的背景图找不到了，请回背景这一步重新选一张');
@@ -135,7 +136,7 @@ const sceneRequest = (approval: SceneApproval): ImageRequest => ({
   ratio: approval.snapshot.ratio,
   images: async () => [
     await backdropReference(approval.snapshot.backdropId),
-    ...(await referenceImages(approval.snapshot.references, '批准时用的三视图找不到了，请回商品这一步确认后再批准')),
+    ...(await referenceImages(sceneRefIds(approval.snapshot), '批准时用的三视图或细节照找不到了，请回商品这一步确认后再批准')),
   ],
 });
 

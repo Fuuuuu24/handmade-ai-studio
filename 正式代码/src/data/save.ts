@@ -52,6 +52,10 @@ export function describeStorageError(e: unknown): string {
   return `保存失败：${e instanceof Error ? e.message : String(e)}`;
 }
 
+// 已经在保存状态里报过的写入失败（顶栏显示原因和「重试保存」）：别处不用再提示一遍
+const reported = new WeakSet<object>();
+export const reportedInSaveStatus = (e: unknown) => typeof e === 'object' && e !== null && reported.has(e);
+
 // 包住一次写入。失败时把错误抛给调用方，同时在状态里留一个重试入口
 export async function tracked<T>(key: string, op: () => Promise<T>): Promise<T> {
   pending += 1;
@@ -62,6 +66,7 @@ export async function tracked<T>(key: string, op: () => Promise<T>): Promise<T> 
     lastSaved = Date.now();
     return value;
   } catch (e) {
+    if (typeof e === 'object' && e !== null) reported.add(e);
     failures.set(key, {
       message: describeStorageError(e),
       retry: async () => {

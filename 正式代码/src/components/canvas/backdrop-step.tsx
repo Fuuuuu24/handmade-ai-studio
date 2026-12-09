@@ -7,7 +7,7 @@ import { BACKDROP_KEYS } from '@/config/style';
 import { chooseBackdropMode, pickBackdrop, saveToLibrary } from '@/client/backdrops';
 import { retrySlot } from '@/client/generation';
 import { useBlobUrl } from '@/client/hooks';
-import { mutateWork } from '@/client/work-store';
+import { editWork, mutateWork } from '@/client/work-store';
 import { listSavedBackdrops } from '@/data/repo';
 import { backdropConflicts } from '@/domain/conflicts';
 import { backdropApprovalStatus } from '@/domain/approval';
@@ -16,12 +16,12 @@ import { lastSlotTask, retryCheck, slotsOf, slotState } from '@/domain/generatio
 import { backdropStyleOf } from '@/domain/snapshot';
 import type { Backdrop, BackdropMode, BackdropRef, StorySummary } from '@/domain/types';
 import { clearBackdrop, confirmSummary, editSummary, keepStyleForSummary, setNoStory, styleLagsSummary } from '@/domain/work';
-import { ApproveButton } from '@/components/plan/approve-button';
-import { BackdropPlanSummary, BlockerList } from '@/components/plan/plan-summary';
+import { BackdropPlanSummary } from '@/components/plan/plan-summary';
 import { PromptSection } from '@/components/plan/prompt-section';
 import { StyleRow } from '@/components/plan/style-row';
 import { BackdropThumb } from '@/components/ui/backdrop-thumb';
 import { useConfirm } from '@/components/ui/dialog';
+import { SavedCheckbox } from '@/components/ui/saved-checkbox';
 import { DraftTextarea } from '@/components/ui/draft-field';
 import { useToast } from '@/components/ui/toast';
 import { useWorkspace } from '@/components/workspace/context';
@@ -36,8 +36,8 @@ const PARTS: [keyof StorySummary, string, string][] = [
 const KIND_TEXT = { inspiration: '灵感', theme: '主题', emotion: '情绪', other: '其他' } as const;
 const EMPTY: StorySummary = { express: '', feel: '', avoid: '' };
 
-const paramsLine = (r: BackdropRef) =>
-  r.params ? BACKDROP_KEYS.map((k) => r.params![k]).filter(Boolean).join('，') || '没有写参数' : '示意模板，无参数';
+// 内置模板暂无参数时不显示（AC-06.1；缩略图上已标「示意」）
+const paramsLine = (r: BackdropRef) => (r.params ? BACKDROP_KEYS.map((k) => r.params![k]).filter(Boolean).join('，') || '没有写参数' : null);
 
 // 背景的做法（技术写法 13.4）：用模板库里的，或自己生成。换做法会清掉已选的背景图；
 // 套用模板进来的作品改成自己生成时切到首页开始的流程，已有的照片、三视图和信息都保留（AC-06.6）
@@ -79,6 +79,7 @@ function CurrentBackdrop({ locked }: { locked: boolean }) {
   if (!ref) return <p className="text-aux text-bad">选定的背景图找不到了，请重新选一张。</p>;
   const own = !ref.builtin && ref.workId === workId;
   const lag = backdropLag(ctx);
+  const params = paramsLine(ref);
   return (
     <div className="flex items-start gap-4 rounded-xl bg-white p-3.5">
       <div className="w-[88px] shrink-0">
@@ -90,11 +91,11 @@ function CurrentBackdrop({ locked }: { locked: boolean }) {
           <span className="chip">{ref.builtin ? '内置模板' : own ? '这件作品生成的' : '模板库'}</span>
           {ref.deleted && <span className="chip chip-warn">已从模板库删除</span>}
         </div>
-        <p>{paramsLine(ref)}</p>
-        {lag.length > 0 && <p className="text-warn">背景是按旧的内容生成的：之后改了{lag.join('、')}。想跟着变就重新设计背景。</p>}
+        {params && <p>{params}</p>}
+        {lag.length > 0 && <p className="text-warn">背景生成后改了{lag.join('、')}，想跟着变就重新设计背景</p>}
         {ctx.work.backdropMode === 'generate' && (
           <div className="mt-1">
-            <button type="button" className="btn btn-outline btn-sm" disabled={locked} onClick={() => void mutateWork(workId, (c) => clearBackdrop(c.work))}>
+            <button type="button" className="btn btn-outline btn-sm" disabled={locked} onClick={() => editWork(workId, (c) => clearBackdrop(c.work))}>
               重新设计背景
             </button>
           </div>
@@ -115,6 +116,7 @@ function Library({ locked }: { locked: boolean }) {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3.5">
         {refs.map((r) => {
           const on = ctx.work.backdropId === r.id;
+          const params = paramsLine(r);
           return (
             <button
               key={r.id}
@@ -132,7 +134,7 @@ function Library({ locked }: { locked: boolean }) {
                 <BackdropThumb backdrop={r} />
               </span>
               <span className="truncate text-body font-medium">{r.name}</span>
-              <span className="line-clamp-2 text-label text-muted">{paramsLine(r)}</span>
+              {params && <span className="line-clamp-2 text-label text-muted">{params}</span>}
             </button>
           );
         })}
@@ -149,7 +151,7 @@ function StorySection({ locked }: { locked: boolean }) {
   const summary = story.summary ?? EMPTY;
   // 每项单独提交，基于数据库里的最新总结，不会覆盖小间刚改的其他项
   const savePart = (k: keyof StorySummary, v: string) =>
-    void mutateWork(workId, (c) => editSummary(c.work, { ...(c.work.story.summary ?? EMPTY), [k]: v }));
+    editWork(workId, (c) => editSummary(c.work, { ...(c.work.story.summary ?? EMPTY), [k]: v }));
   const chip = {
     none: <span className="chip">还没有总结</span>,
     draft: <span className="chip chip-warn">草稿，待确认</span>,
@@ -173,12 +175,12 @@ function StorySection({ locked }: { locked: boolean }) {
           ))}
         </ul>
       ) : (
-        <p className="text-aux text-muted">在左边和小间聊聊这件作品：灵感从哪来、想让顾客感受到什么。说不上来也没关系，可以让小间给几个方向。</p>
+        <p className="text-aux text-muted">在左边和小间聊聊：灵感从哪来、想让顾客感受到什么</p>
       )}
-      <label className="flex items-center gap-1.5 text-aux text-muted">
-        <input type="checkbox" checked={story.noStory} onChange={(e) => void mutateWork(workId, (c) => setNoStory(c.work, e.target.checked))} />
-        暂无明确故事（把重点放在造型和材质上）
-      </label>
+      {/* 暂无明确故事（AC-04.5）：没有能讲的经历或灵感来源；已经记下的主题、情绪照常用，总结仍要确认 */}
+      <SavedCheckbox className="flex w-fit items-center gap-1.5 text-aux text-muted" checked={story.noStory} onSave={(on) => mutateWork(workId, (c) => setNoStory(c.work, on))}>
+        暂无明确故事
+      </SavedCheckbox>
       <div className="flex flex-col gap-3.5 rounded-xl bg-white px-5 py-[18px]">
         {PARTS.map(([k, label, placeholder]) => (
           <div key={k} className="flex flex-col gap-1.5">
@@ -193,7 +195,7 @@ function StorySection({ locked }: { locked: boolean }) {
             type="button"
             className="btn btn-primary btn-sm"
             disabled={!summary.express.trim() || story.summaryState === 'confirmed' || locked}
-            onClick={() => void mutateWork(workId, (c) => confirmSummary(c.work))}
+            onClick={() => editWork(workId, (c) => confirmSummary(c.work))}
           >
             {story.summaryState === 'confirmed' ? '总结已确认' : '确认总结'}
           </button>
@@ -214,11 +216,11 @@ function StoryChangedNote({ locked }: { locked: boolean }) {
   if (!styleLagsSummary(ctx.work) || ctx.work.backdropId) return null;
   return (
     <div className="flex items-center gap-3 rounded-lg bg-white px-3.5 py-2.5 text-aux text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">
-      <span className="min-w-0 flex-1">共创总结改过了，小间之前按旧总结推荐的背景风格可能要跟着变。</span>
+      <span className="min-w-0 flex-1">总结改过了，背景风格可能要跟着调</span>
       <button type="button" className="btn btn-outline btn-sm" disabled={busy || locked} onClick={() => askAgent('共创总结改了，请按新总结检查并调整背景风格')}>
-        让小间按新总结调整
+        让小间调整
       </button>
-      <button type="button" className="btn btn-quiet btn-sm" disabled={locked} onClick={() => void mutateWork(workId, (c) => keepStyleForSummary(c.work))}>
+      <button type="button" className="btn btn-quiet btn-sm" disabled={locked} onClick={() => editWork(workId, (c) => keepStyleForSummary(c.work))}>
         不用改
       </button>
     </div>
@@ -250,7 +252,7 @@ function SaveToLibrary({ backdrop }: { backdrop: Backdrop }) {
           沉淀进模板库
         </button>
       </div>
-      <p className="text-label text-muted">图里不能有饰品，沉淀前请再看一眼</p>
+      <p className="text-label text-muted">图里不能有饰品</p>
       {problem && <p className="text-label text-warn">{problem}</p>}
     </div>
   );
@@ -301,7 +303,7 @@ function Candidates({ locked }: { locked: boolean }) {
         <h3 id="backdrop-cands" className="text-block font-semibold">
           第 {round} 轮背景
         </h3>
-        {cands.length > 0 && <span className="text-aux text-muted">选一张。图里不能有饰品，请你把关</span>}
+        {cands.length > 0 && <span className="text-aux text-muted">选一张，图里不能有饰品</span>}
       </div>
       <div className="grid grid-cols-[repeat(2,minmax(0,200px))] gap-5">
         {slotsOf('backdrop').map((slot) => {
@@ -383,7 +385,6 @@ export function BackdropStep() {
       <StepHead step="backdrop">{chip}</StepHead>
       {busy.scene && <p className="-mt-3 text-aux text-muted">正在合成这一轮候选，背景暂时不能换。</p>}
       <ModeSwitch locked={lockPick} />
-      {!work.backdropMode && <p className="-mt-2 text-aux text-muted">用模板库里的背景，直接放进同一个取景；或者和小间聊聊作品，自己生成一张新的。</p>}
       <CurrentBackdrop locked={lockPick} />
       {work.backdropMode === 'library' && <Library locked={lockPick} />}
       {work.backdropMode === 'generate' && (
@@ -395,7 +396,7 @@ export function BackdropStep() {
               <h3 id="backdrop-style" className="text-block font-semibold">
                 背景风格
               </h3>
-              {picked && <span className="text-aux text-muted">以选定的背景图为准；想改就重新设计背景</span>}
+              {picked && <span className="text-aux text-muted">以选定的背景图为准</span>}
               {st.kind === 'stale' && !picked && <span className="text-aux text-warn">批准后改了：{st.changed.join('、')}</span>}
             </div>
             <div className="rounded-xl bg-white px-5 py-2">
@@ -415,13 +416,9 @@ export function BackdropStep() {
             <>
               <section className="flex flex-col gap-2.5 rounded-xl bg-white px-5 py-[18px]">
                 <h3 className="text-block font-semibold">背景方案</h3>
-                <BackdropPlanSummary />
+                <BackdropPlanSummary styleRows={false} />
               </section>
               <PromptSection kind="backdrop" locked={lockStyle} />
-              <section className="flex flex-col gap-2.5">
-                <BlockerList kind="backdrop" />
-                <ApproveButton kind="backdrop" />
-              </section>
             </>
           )}
           <Candidates locked={lockPick} />

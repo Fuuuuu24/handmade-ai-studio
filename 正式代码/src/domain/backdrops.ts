@@ -1,5 +1,5 @@
 import { builtinBackdrop, listedBuiltins } from '@/config/backdrops';
-import { BACKDROP_KEYS, NO_PROPS, STYLE_LABELS } from '@/config/style';
+import { BACKDROP_KEYS, STYLE_EMPTY, STYLE_LABELS } from '@/config/style';
 import { backdropBasisOf, basisOfBackdropSnapshot, diffBackdropBasis } from './snapshot';
 import type { Busy } from './generation';
 import type { Approval, Backdrop, BackdropMode, BackdropParams, BackdropRef, Id, Work, WorkState } from './types';
@@ -120,5 +120,5 @@ export function backdropLag(s: WorkState): string[] {
 // 背景图的参数写成一行（给小间看）：内置模板参数为空时按看到的图描述
 export const paramsText = (p: BackdropParams | null) =>
   p
-    ? BACKDROP_KEYS.map((k) => `${STYLE_LABELS[k]}「${p[k] || (k === 'props' ? NO_PROPS : '未写')}」`).join('、')
+    ? BACKDROP_KEYS.map((k) => `${STYLE_LABELS[k]}「${p[k] || (STYLE_EMPTY[k] ?? '未写')}」`).join('、')
     : '示意模板，无参数（描述时按你看到的背景图）';
