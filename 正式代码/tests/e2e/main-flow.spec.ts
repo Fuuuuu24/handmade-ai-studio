@@ -629,7 +629,7 @@ test.describe('勾选框、批准滑块与提示词（2026-12-09 飞书反馈 �
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(BACKDROP_PROMPT);
 
     // 长提示词：输入框最高约 10 行，超出在框里滚动
-    await box.fill(BACKDROP_PROMPT.repeat(16));
+    await box.fill(BACKDROP_PROMPT.repeat(40)); // 各平台字体宽度不同（CI 是 Linux），写长一点，保证明显超过 10 行
     const h = (await box.boundingBox())!.height;
     expect(h).toBeGreaterThan(150);
     expect(h).toBeLessThanOrEqual(230);
